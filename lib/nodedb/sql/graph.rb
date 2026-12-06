@@ -10,14 +10,22 @@ module NodeDB
         "GRAPH INSERT EDGE IN #{in_collection} FROM #{from} TO #{to} TYPE #{type} PROPERTIES #{properties_json}"
       end
 
-      # direction: :both | :inbound | :outbound
+      # NodeDB accepts only in, out and both.
+      DIRECTIONS = {both: "both", inbound: "in", in: "in", outbound: "out", out: "out"}.freeze
+
+      # direction: :both | :inbound (:in) | :outbound (:out), any case
+      #
+      # The clause is always emitted, because NodeDB traverses `out` only
+      # when DIRECTION is absent.
       #
       # in_collection: quoted collection name (required — current upstream
       # rejects the IN-less form with a parse error, same syntax change
       # that hit insert_edge and delete_edge)
       def self.traverse(from:, depth:, in_collection:, direction: :both)
-        dir_clause = (direction.to_sym == :both) ? "" : " DIRECTION #{direction.to_s.upcase}"
-        "GRAPH TRAVERSE IN #{in_collection} FROM #{from} DEPTH #{depth.to_i}#{dir_clause}"
+        dir = DIRECTIONS.fetch(direction.to_s.downcase.to_sym) do
+          raise ArgumentError, "direction must be one of #{DIRECTIONS.keys.join(", ")}, got #{direction.inspect}"
+        end
+        "GRAPH TRAVERSE IN #{in_collection} FROM #{from} DEPTH #{depth.to_i} DIRECTION #{dir}"
       end
 
       # algo: :pagerank | :betweenness | :closeness | :bfs | :dfs | :scc
