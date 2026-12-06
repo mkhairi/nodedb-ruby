@@ -37,7 +37,7 @@ This gem is the **core** that `activerecord-nodedb-adapter` and
 | ---------------- | ----- |
 | Connection       | Working — `:pg` (pg gem, simple-query mode, 6432) and `:native` (MessagePack binary protocol, 6433, no libpq) |
 | Type map         | Working (vector, geometry, json, uuid, …) |
-| SQL builders     | Vector / Graph / Timeseries / Spatial / KV / FTS / Collection DDL — transport-agnostic (work over `:pg` and `:native`) |
+| SQL builders     | Vector / Graph / Timeseries / Spatial / FTS / Collection DDL — transport-agnostic (work over `:pg` and `:native`) |
 | NodeDB versions  | **0.4.0+** (latest retest 2026-07-28 against `main` at `87053aa7b`) |
 | Test suite       | own suite: 69 examples, 0 failures; also exercised via `activerecord-nodedb-adapter`'s suite (see that repo's Known issues for current status) |
 
@@ -245,7 +245,6 @@ NodeDB::TypeMap.cast("uuid",   "f5d297…")          # => "f5d297…"
   - [x] `Graph.insert_edge` / `traverse` / `algo` (Hash/Array options JSON-encoded for v0.3.0's `PERSONALIZATION`) / `delete_edge` / `stats` (`SHOW GRAPH STATS`, v0.3.0+)
   - [x] `Timeseries.create` / `time_bucket` / range helpers
   - [x] `Spatial.distance` / `within_distance` / `intersects`
-  - [x] `KV.set` / `get` / `delete`
   - [x] `FTS.search` (uses `text_match()` server-side filtering; bm25 projection retired upstream 2026-05-18) + `create_index` / `drop_index`
 
 ### Pending

@@ -14,7 +14,7 @@ Owns:
 - `NodeDB::Connection` — pg-based connection wrapper
 - `NodeDB::TypeMap` — vector / geometry / json / uuid casting
 - `NodeDB::SQL::*` — raw SQL builders for collections, vector, graph,
-  timeseries, spatial, KV, FTS
+  timeseries, spatial, FTS
 
 Status: **alpha** (`0.1.0.alpha.N`).
 
