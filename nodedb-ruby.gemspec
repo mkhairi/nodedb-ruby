@@ -9,7 +9,7 @@ Gem::Specification.new do |spec|
   spec.summary = "Ruby client and SQL builders for NodeDB — the distributed multi-model database"
   spec.description = "Framework-agnostic core for connecting to NodeDB via PostgreSQL wire protocol. " \
                      "Provides connection helpers, type mapping, and SQL builders for all NodeDB engines " \
-                     "(vector, graph, timeseries, spatial, KV, FTS). Used by activerecord-nodedb-adapter " \
+                     "(vector, graph, timeseries, spatial, FTS). Used by activerecord-nodedb-adapter " \
                      "and sequel-nodedb-adapter."
   spec.homepage = "https://github.com/mkhairi/nodedb-ruby"
   spec.license = "BSD-2-Clause"
