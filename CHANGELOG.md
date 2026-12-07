@@ -8,6 +8,41 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 Pre-`1.0` alpha line: APIs may change between alpha releases without
 deprecation. Bump `N` in `0.1.0.alpha.N` for any user-visible change.
 
+## [0.1.0.alpha.12] — 2026-12-07
+
+Tracks NodeDB upstream 0.7.0-dev at `c8d9071f0`.
+
+### Fixed
+
+- `SQL::Graph.traverse` emits `DIRECTION in`, `out` or `both`. The
+  default `:both` returns inbound neighbours too, and `:inbound` and
+  `:outbound` no longer fail with a parse error. (#58)
+- The native transport skips response frames from an earlier request.
+  A streamed response that ends in an error frame raises
+  `NodeDB::QueryError` instead of returning truncated rows. A request
+  that fails mid-read closes its socket, and `NodeDB::Pool` drops that
+  connection. `read_timeout:` works again. (#53)
+- `SQL::Timeseries.epoch_ms` keeps milliseconds, so `since` and
+  `until_time` boundaries are exact. (#54)
+
+### Security
+
+- `protocol: :native` refuses to connect when `sslmode` is `require`,
+  `verify-ca` or `verify-full`, or when an `ssl*` file option is set. It
+  raises `NodeDB::ConnectionError` instead of connecting in cleartext.
+  (#55)
+- `NodeDB::Native::Connection#inspect` no longer prints the password.
+  (#55)
+- `SQL::Timeseries.time_bucket` raises `ArgumentError` when the interval
+  holds anything but digits, letters and spaces, or when `as:` is not a
+  bare identifier. `SQL::Vector.search` raises `ArgumentError` on a nil,
+  non-numeric, NaN, infinite or empty embedding. (#54)
+
+### Removed
+
+- `SQL::KV.set_ttl`. It emitted `UPDATE ... SET ttl`, which upstream
+  rejects. Write the TTL with the value instead. (#58)
+
 ## [0.1.0.alpha.11] — 2026-11-07
 
 Tracks NodeDB upstream 0.7.0-dev at `4b7784861`.
