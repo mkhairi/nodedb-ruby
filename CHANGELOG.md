@@ -8,6 +8,62 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 Pre-`1.0` alpha line: APIs may change between alpha releases without
 deprecation. Bump `N` in `0.1.0.alpha.N` for any user-visible change.
 
+## [0.1.0.alpha.12] — 2026-12-07
+
+Tracks NodeDB upstream 0.7.0-dev at `c8d9071f0`.
+
+### Added
+
+- `read_timeout:` on the native transport. A read past the deadline
+  raises `NodeDB::TimeoutError`, a `NodeDB::ConnectionError` subclass.
+  The default is no timeout. (#53)
+
+### Changed
+
+- `SQL::Graph.traverse` with the default `:both` returns inbound
+  neighbours too, so it returns more rows than alpha.11. (#58)
+- `SQL::Graph.traverse` raises `ArgumentError` on an unknown direction.
+  It also accepts `:in` and `:out`, in any case. (#58)
+- Native connect wraps every socket error in `NodeDB::ConnectionError`.
+  `connect_timeout:` bounds the handshake read. (#53)
+- The `connection_pool` floor is `>= 2.5.4`. (#53)
+
+### Fixed
+
+- `SQL::Graph.traverse` emits `DIRECTION in`, `out` or `both`.
+  `:inbound` and `:outbound` no longer fail with a parse error. (#58)
+- The native transport skips response frames from an earlier request.
+  A streamed response that ends in an error frame raises
+  `NodeDB::QueryError` instead of returning truncated rows. A request
+  that fails mid-read closes its socket, and `NodeDB::Pool` drops that
+  connection. (#53)
+- `SQL::Timeseries.epoch_ms` keeps milliseconds, so `since` and
+  `until_time` boundaries are exact. (#54)
+- `SQL::Vector.search` raises `ArgumentError` on a nil, non-numeric,
+  NaN, infinite or empty embedding. It no longer searches on `0.0`.
+  (#54)
+
+### Security
+
+- `SQL::Timeseries.time_bucket` no longer allows SQL injection through
+  the interval or `as:`. It raises `ArgumentError` unless the interval
+  holds only digits, letters and spaces and `as:` is a bare identifier.
+  `1.5h` now raises. (#54)
+- `protocol: :native` refuses to connect when `sslmode` is `require`,
+  `verify-ca` or `verify-full`, or when `sslcert`, `sslkey` or
+  `sslrootcert` is set. It raises `NodeDB::ConnectionError` instead of
+  connecting in cleartext. (#55)
+- `NodeDB::Native::Connection#inspect` no longer prints the password.
+  (#55)
+
+### Removed
+
+- `SQL::KV` and its only builder, `set_ttl`. It emitted
+  `UPDATE ... SET ttl`, which upstream rejects. Write the TTL with the
+  value instead. Breaking: `activerecord-nodedb-adapter` alpha.13 and
+  `sequel-nodedb-adapter` alpha.8 raise `NameError` in `kv_set(ttl:)`.
+  (#58)
+
 ## [0.1.0.alpha.11] — 2026-11-07
 
 Tracks NodeDB upstream 0.7.0-dev at `4b7784861`.
