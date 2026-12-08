@@ -8,6 +8,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 Pre-`1.0` alpha line: APIs may change between alpha releases without
 deprecation. Bump `N` in `0.1.0.alpha.N` for any user-visible change.
 
+## [0.1.0.alpha.13] — 2026-12-09
+
+Tracks NodeDB upstream 0.7.0-dev at `0a23cba1a`.
+
+### Fixed
+
+- `SQL::Vector.search` with `filter:` emits
+  `SELECT * FROM <table> WHERE (<filter>) ORDER BY vector_distance(...) LIMIT k`.
+  alpha.12 emitted `SEARCH ... USING VECTOR(...) WHERE <filter>`, which
+  NodeDB rejects with a parse error, so every filtered search failed.
+  The unfiltered `SEARCH` form is unchanged. (#61)
+
 ## [0.1.0.alpha.12] — 2026-12-07
 
 Tracks NodeDB upstream 0.7.0-dev at `c8d9071f0`.
