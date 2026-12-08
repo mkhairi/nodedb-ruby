@@ -2,7 +2,14 @@ module NodeDB
   module SQL
     # SQL builders for NodeDB vector search.
     module Vector
-      # Returns a SEARCH ... USING VECTOR() SQL string.
+      # Returns a nearest-neighbour search SQL string.
+      #
+      # Without a filter: `SEARCH ... USING VECTOR()`. NodeDB rewrites that
+      # into `SELECT * ... ORDER BY vector_distance(...) LIMIT k`, but only
+      # when nothing follows the closing parenthesis. So a filtered search
+      # emits the rewritten form with the filter in a WHERE clause. The
+      # parentheses turn a filter that ends in a `--` comment into a parse
+      # error, instead of a comment that drops ORDER BY and LIMIT.
       #
       # @param table     [String] pre-quoted table/collection name
       # @param column    [String] pre-quoted column name
@@ -11,9 +18,10 @@ module NodeDB
       # @param filter    [String, nil] optional SQL WHERE fragment
       def self.search(table:, column:, embedding:, limit:, filter: nil)
         vector_literal = "ARRAY[#{finite_floats(embedding).join(", ")}]"
-        sql = "SEARCH #{table} USING VECTOR(#{column}, #{vector_literal}, #{limit.to_i})"
-        sql += " WHERE #{filter}" if filter
-        sql
+        return "SEARCH #{table} USING VECTOR(#{column}, #{vector_literal}, #{limit.to_i})" unless filter
+
+        "SELECT * FROM #{table} WHERE (#{filter}) " \
+          "ORDER BY vector_distance(#{column}, #{vector_literal}) LIMIT #{limit.to_i}"
       end
 
       # Without this check a nil or non-numeric value becomes 0.0 and the search
