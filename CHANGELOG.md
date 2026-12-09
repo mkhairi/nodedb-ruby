@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 Pre-`1.0` alpha line: APIs may change between alpha releases without
 deprecation. Bump `N` in `0.1.0.alpha.N` for any user-visible change.
 
+## [Unreleased]
+
+### Changed
+
+- Requires Ruby 4.0 or later. Breaking: Bundler refuses the gem on Ruby 3.x.
+
 ## [0.1.0.alpha.13] — 2026-12-09
 
 Tracks NodeDB upstream 0.7.0-dev at `0a23cba1a`.

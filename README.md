@@ -43,7 +43,7 @@ This gem is the **core** that `activerecord-nodedb-adapter` and
 
 ## Requirements
 
-- Ruby 3.2+ (tested on 4.0.1)
+- Ruby 4.0+ (tested on 4.0.1)
 - `pg` gem (libpq client) — only for the default `:pg` transport
 - `msgpack` gem — for the `:native` transport
 - **NodeDB 0.4.0 or newer.** Earlier lines are not supported: the
