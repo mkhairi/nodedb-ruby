@@ -14,6 +14,16 @@ deprecation. Bump `N` in `0.1.0.alpha.N` for any user-visible change.
 
 - Requires Ruby 4.0 or later. Breaking: Bundler refuses the gem on Ruby 3.x.
 
+### Fixed
+
+- Native transport: a geometry cell decodes to GeoJSON text holding the
+  same object as the pgwire value (sorted keys, Z as the third number of
+  each position, M dropped, a `crs` member for any SRID other than 4326).
+  The decoder returned the SRID integer (`4326`) in place of the geometry.
+  The text can differ from pgwire in float notation: a coordinate below
+  `1e-6` reads `0.0000001` on native and `1e-7` on pgwire. Compare parsed
+  values, never the raw strings.
+
 ## [0.1.0.alpha.13] — 2026-12-09
 
 Tracks NodeDB upstream 0.7.0-dev at `0a23cba1a`.

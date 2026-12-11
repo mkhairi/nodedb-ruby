@@ -57,6 +57,37 @@ RSpec.describe NodeDB::Native::Protocol do
       expect(result[0]).to be_within(1e-6).of(1.0)
       expect(result[1]).to be_within(1e-6).of(2.5)
     end
+
+    it "decodes a Geometry tag into the GeoJSON text pgwire returns" do
+      point = [13, 4326, ["Point", [[101.6869, 3.139]]], nil, nil]
+      expect(described_class.decode_value(point))
+        .to eq('{"coordinates":[101.6869,3.139],"type":"Point"}')
+
+      polygon = [13, 4326, ["Polygon", [[[[0.0, 0.0], [1.0, 0.0], [1.0, 1.0], [0.0, 0.0]]]]], nil, nil]
+      expect(described_class.decode_value(polygon))
+        .to eq('{"coordinates":[[[0.0,0.0],[1.0,0.0],[1.0,1.0],[0.0,0.0]]],"type":"Polygon"}')
+
+      collection = [13, 4326,
+        ["GeometryCollection", [[["Point", [[1.0, 2.0]]], ["LineString", [[[1.0, 2.0], [3.0, 4.0]]]]]]],
+        nil, nil]
+      expect(described_class.decode_value(collection)).to eq(
+        '{"geometries":[{"coordinates":[1.0,2.0],"type":"Point"},' \
+        '{"coordinates":[[1.0,2.0],[3.0,4.0]],"type":"LineString"}],"type":"GeometryCollection"}'
+      )
+    end
+
+    it "writes Z into each position, drops M, and names a non-4326 SRID" do
+      line = [13, 3376, ["LineString", [[[1.0, 2.0], [3.0, 4.0]]]], [5.0, 6.0], [7.0, 8.0]]
+      expect(described_class.decode_value(line)).to eq(
+        '{"coordinates":[[1.0,2.0,5.0],[3.0,4.0,6.0]],' \
+        '"crs":{"properties":{"name":"EPSG:3376"},"type":"name"},"type":"LineString"}'
+      )
+    end
+
+    it "decodes an EMPTY point to empty coordinates" do
+      empty = [13, 4326, ["Point", [[Float::NAN, Float::NAN]]], nil, nil]
+      expect(described_class.decode_value(empty)).to eq('{"coordinates":[],"type":"Point"}')
+    end
   end
 
   describe ".decode_response" do
