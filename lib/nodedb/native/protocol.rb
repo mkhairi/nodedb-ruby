@@ -1,3 +1,4 @@
+require "json"
 require "msgpack"
 
 module NodeDB
@@ -91,8 +92,38 @@ module NodeDB
         when 20 then v[1].unpack("e*")                 # vector: f32 little-endian
         when 16 then {start: decode_value(v[1]), end: decode_value(v[2]), inclusive: v[3]}
         when 17 then {table: v[1], id: v[2]}
-        else v[1] # 10-13,18,19: temporal/decimal/geometry — raw passthrough (phase 2)
+        when 13 then geojson(v)
+        else v[1] # 10-12,18,19: temporal/decimal — raw passthrough (phase 2)
         end
+      end
+
+      # Geometry = [13, srid, [kind, [body]], z | nil, m | nil]. Returns the
+      # GeoJSON object pgwire returns for the same cell, as text: keys sorted,
+      # Z as the third number of each position, M dropped, a `crs` member for
+      # any SRID other than 4326. Float notation can differ from pgwire below
+      # 1e-6 (0.0000001 here, 1e-7 there).
+      def geojson(v)
+        srid = v[1]
+        obj = geometry_object(v[2], v[3]&.each)
+        unless srid == 4326
+          authority = (srid < 900_000) ? "EPSG" : "NODEDB"
+          obj["crs"] = {"properties" => {"name" => "#{authority}:#{srid}"}, "type" => "name"}
+        end
+        JSON.generate(obj.sort.to_h)
+      end
+
+      def geometry_object((kind, (body)), z)
+        if kind == "GeometryCollection"
+          return {"geometries" => body.map { |g| geometry_object(g, z) }, "type" => kind}
+        end
+        {"coordinates" => positions(body, z), "type" => kind}
+      end
+
+      # A position is the innermost [x, y]. An EMPTY point is [NaN, NaN].
+      def positions(node, z)
+        return node.map { |n| positions(n, z) } unless node[0].is_a?(Numeric)
+        return [] if node[0].to_f.nan?
+        z ? node + [z.next] : node
       end
 
       # Encode a scalar Ruby value into a [tag, payload] Value (for bound params).
@@ -120,7 +151,7 @@ module NodeDB
         else [nil, nil]
         end
       end
-      private_class_method :extract_error
+      private_class_method :extract_error, :geojson, :geometry_object, :positions
     end
   end
 end
