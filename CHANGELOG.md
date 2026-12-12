@@ -10,9 +10,13 @@ deprecation. Bump `N` in `0.1.0.alpha.N` for any user-visible change.
 
 ## [Unreleased]
 
+## [0.1.0.alpha.14] — 2026-12-13
+
+Tracks NodeDB upstream 0.7.0-dev at `05905cb68`.
+
 ### Changed
 
-- Requires Ruby 4.0 or later. Breaking: Bundler refuses the gem on Ruby 3.x.
+- Requires Ruby 4.0 or later. Breaking: Bundler refuses the gem on Ruby 3.x. (#63)
 
 ### Fixed
 
@@ -22,7 +26,7 @@ deprecation. Bump `N` in `0.1.0.alpha.N` for any user-visible change.
   The decoder returned the SRID integer (`4326`) in place of the geometry.
   The text can differ from pgwire in float notation: a coordinate below
   `1e-6` reads `0.0000001` on native and `1e-7` on pgwire. Compare parsed
-  values, never the raw strings.
+  values, never the raw strings. (#64)
 
 ## [0.1.0.alpha.13] — 2026-12-09
 
