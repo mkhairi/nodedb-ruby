@@ -27,9 +27,9 @@ deprecation. Bump `N` in `0.1.0.alpha.N` for any user-visible change.
   text pgwire returns, such as `2026-12-14T11:57:54.035792Z`. The decoder
   returned `[<microseconds>]`, an Array. Through the AR adapter, a native
   model read of a `t.timestamps` column now returns a `Time`. A pre-epoch
-  value with a fraction reads one second earlier than pgwire's text. The
-  native value is the instant stored: pgwire renders `20:17:40.5` as
-  `20:17:41.500000Z`. (#69)
+  value with a fraction differs from pgwire's text. The native value is
+  the instant stored. pgwire renders it late by up to two seconds:
+  `20:17:40.5` reads as `20:17:41.500000Z`. (#69)
 
 ## [0.1.0.alpha.14] — 2026-12-13
 

@@ -98,8 +98,9 @@ module NodeDB
         end
       end
 
-      # Microseconds since the Unix epoch, as the ISO 8601 text pgwire
-      # returns for a timestamp or timestamptz cell: six fraction digits, Z.
+      # Microseconds since the Unix epoch, as ISO 8601 text: six fraction
+      # digits, Z. Matches pgwire's text for a timestamp or timestamptz cell,
+      # except a pre-epoch value with a fraction, which pgwire renders late.
       def timestamp(micros)
         Time.at(0, micros, :usec, in: "UTC").strftime("%Y-%m-%dT%H:%M:%S.%6NZ")
       end
