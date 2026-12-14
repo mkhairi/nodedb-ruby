@@ -31,7 +31,7 @@ deprecation. Bump `N` in `0.1.0.alpha.N` for any user-visible change.
   the instant stored. pgwire renders it late by up to two seconds:
   `20:17:40.5` reads as `20:17:41.500000Z`. (#69)
 - Native transport: a numeric cell decodes to the text pgwire returns,
-  such as `-0.50`, with the scale kept. The decoder returned the 16 raw
+  such as `-0.50`, with the scale kept. Before, the decoder returned the 16 raw
   rust_decimal bytes. Through the AR adapter, a native model read of a
   `t.decimal` column returned `0.0` for every value. It now returns the
   stored `BigDecimal`. (#71)

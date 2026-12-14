@@ -102,11 +102,11 @@ module NodeDB
       # A Decimal is rust_decimal's 16-byte form: flags, then a 96-bit
       # mantissa as lo, mid, hi. Each word is a little-endian u32. The flags
       # hold the scale in bits 16-23 and the sign in bit 31. Returns the
-      # text pgwire returns for the cell: "12.34", "-0.50", "-0.00".
+      # text pgwire returns for a numeric cell: "12.34", "-0.50", "-0.00".
       def decimal(bytes)
         flags, lo, mid, hi = bytes.unpack("V4")
         scale = (flags >> 16) & 0xFF
-        text = (lo | (mid << 32) | (hi << 64)).to_s.rjust(scale + 1, "0")
+        text = (lo | (mid << 32) | (hi << 64)).to_s.encode(Encoding::UTF_8).rjust(scale + 1, "0")
         text = "#{text[0...-scale]}.#{text[-scale..]}" if scale.positive?
         flags.anybits?(0x8000_0000) ? "-#{text}" : text
       end

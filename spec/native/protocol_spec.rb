@@ -138,6 +138,20 @@ RSpec.describe NodeDB::Native::Protocol do
         expect(described_class.decode_value([12, [hex].pack("H*")])).to eq(text)
       end
     end
+
+    # Built by hand, not captured: the expected text follows rust_decimal's
+    # Display (sign from the flag, zero-padded to the scale).
+    it "decodes negative zero, and the scale-28 limits, of a Decimal tag" do
+      expect(described_class.decode_value([12, ["00000080" + "00" * 12].pack("H*")])).to eq("-0")
+      expect(described_class.decode_value([12, ["00001c00" + "ff" * 12].pack("H*")])).to eq("7.9228162514264337593543950335")
+      expect(described_class.decode_value([12, ["00001c00" + "00" * 12].pack("H*")])).to eq("0.0000000000000000000000000000")
+    end
+
+    it "returns UTF-8 Decimal text and decodes a Decimal nested in an array" do
+      one = ["00000000010000000000000000000000"].pack("H*")
+      expect(described_class.decode_value([12, one]).encoding).to eq(Encoding::UTF_8)
+      expect(described_class.decode_value([6, [[12, one]]])).to eq(["1"])
+    end
   end
 
   describe ".decode_response" do
