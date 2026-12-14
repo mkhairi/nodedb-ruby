@@ -9,6 +9,7 @@ module NodeDB
       "FLOAT4" => ["real", 700],
       "FLOAT8" => ["double precision", 701],
       "DOUBLE" => ["double precision", 701],
+      "DOUBLE PRECISION" => ["double precision", 701],
       "INTEGER" => ["integer", 23],
       "INT" => ["integer", 23],
       "INT4" => ["integer", 23],
@@ -31,11 +32,17 @@ module NodeDB
       "BYTEA" => ["bytea", 17]
     }.freeze
 
+    # DESCRIBE echoes the declared constraints after the type, in any
+    # order and case: "INT NOT NULL DEFAULT 0",
+    # "BIGINT DEFAULT nextval('t_id_seq') primary key".
+    CONSTRAINT_SUFFIX = /\s+(?:NOT\s+NULL|DEFAULT|PRIMARY\s+KEY)\b.*\z/im
+
     # Resolve a NodeDB type name to [pg_type_string, pg_oid].
-    # Strips precision/scale (e.g. "VARCHAR(255)" → "VARCHAR") before lookup.
+    # Strips the constraint suffix, then precision/scale
+    # (e.g. "VARCHAR(255)" → "VARCHAR"), before lookup.
     # Falls back to ["text", 25] for unknown types.
     def self.resolve(nodedb_type)
-      base = nodedb_type.to_s.upcase.split("(").first.to_s.strip
+      base = nodedb_type.to_s.sub(CONSTRAINT_SUFFIX, "").upcase.split("(").first.to_s.strip
       MAP[base] || ["text", 25]
     end
   end

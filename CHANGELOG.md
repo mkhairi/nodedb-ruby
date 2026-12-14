@@ -10,6 +10,15 @@ deprecation. Bump `N` in `0.1.0.alpha.N` for any user-visible change.
 
 ## [Unreleased]
 
+### Fixed
+
+- `TypeMap.resolve` strips the constraints DESCRIBE writes after a type
+  (`NOT NULL`, `DEFAULT ...`, `PRIMARY KEY`, any case) before the lookup.
+  Such a column resolved to text before. Through the AR adapter,
+  `Model.create!` failed on a table made with `t.timestamps`, a bigserial
+  `id` read as text, and a timeseries `NOT NULL` column read as text.
+  `DOUBLE PRECISION` now resolves to `double precision`.
+
 ## [0.1.0.alpha.14] — 2026-12-13
 
 Tracks NodeDB upstream 0.7.0-dev at `05905cb68`.
