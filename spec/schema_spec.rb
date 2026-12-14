@@ -91,6 +91,19 @@ RSpec.describe NodeDB::Schema do
       expect(cols.first.primary_key).to be(true)
       expect(cols.last.pg_type).to eq("integer")
     end
+
+    it "types the columns of a table whose DESCRIBE types carry constraints" do
+      cols = described_class.normalize([
+        {"field" => "id", "type" => "BIGINT DEFAULT nextval('t_id_seq') primary key", "nullable" => "false"},
+        {"field" => "created_at", "type" => "timestamp NOT NULL", "nullable" => "false"},
+        {"field" => "__storage", "type" => "document_strict", "nullable" => "false"}
+      ])
+
+      expect(cols.map { |c| [c.name, c.pg_type, c.oid, c.primary_key] }).to eq([
+        ["id", "bigint", 20, true],
+        ["created_at", "timestamp without time zone", 1114, false]
+      ])
+    end
   end
 
   describe ".collections" do
