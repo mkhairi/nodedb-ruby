@@ -93,8 +93,15 @@ module NodeDB
         when 16 then {start: decode_value(v[1]), end: decode_value(v[2]), inclusive: v[3]}
         when 17 then {table: v[1], id: v[2]}
         when 13 then geojson(v)
-        else v[1] # 10-12,18,19: temporal/decimal — raw passthrough (phase 2)
+        when 10, 19 then timestamp(v[1][0])            # DateTime / NaiveDateTime: [micros]
+        else v[1] # 11,12,18: duration/decimal/array cell — raw passthrough
         end
+      end
+
+      # Microseconds since the Unix epoch, as the ISO 8601 text pgwire
+      # returns for a timestamp or timestamptz cell: six fraction digits, Z.
+      def timestamp(micros)
+        Time.at(0, micros, :usec, in: "UTC").strftime("%Y-%m-%dT%H:%M:%S.%6NZ")
       end
 
       # Geometry = [13, srid, [kind, [body]], z | nil, m | nil]. Returns the
