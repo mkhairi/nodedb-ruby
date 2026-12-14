@@ -10,6 +10,12 @@ deprecation. Bump `N` in `0.1.0.alpha.N` for any user-visible change.
 
 ## [Unreleased]
 
+## [0.1.0.alpha.15] — 2026-12-14
+
+Tracks NodeDB upstream 0.7.0-dev at `cab3268e4`. The own suite runs on
+`05905cb68`. The AR adapter suite exercises these fixes on `cab3268e4` over
+pgwire and native.
+
 ### Fixed
 
 - `TypeMap.resolve` strips the constraints DESCRIBE writes after a type
@@ -19,7 +25,7 @@ deprecation. Bump `N` in `0.1.0.alpha.N` for any user-visible change.
   through the AR adapter:
   - `Model.create!` works on a table made with `t.timestamps`.
   - A bigserial `id` reflects as `bigint`.
-  - A timeseries `NOT NULL` column reflects as its real type.
+  - A timeseries `NOT NULL` column reflects as its real type. (#66)
 - `DOUBLE PRECISION`, `TIMESTAMP WITH TIME ZONE` and
   `TIMESTAMP WITHOUT TIME ZONE` resolve to their pg types. They resolved
   to text before.
