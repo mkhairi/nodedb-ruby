@@ -13,11 +13,16 @@ deprecation. Bump `N` in `0.1.0.alpha.N` for any user-visible change.
 ### Fixed
 
 - `TypeMap.resolve` strips the constraints DESCRIBE writes after a type
-  (`NOT NULL`, `DEFAULT ...`, `PRIMARY KEY`, any case) before the lookup.
-  Such a column resolved to text before. Through the AR adapter,
-  `Model.create!` failed on a table made with `t.timestamps`, a bigserial
-  `id` read as text, and a timeseries `NOT NULL` column read as text.
-  `DOUBLE PRECISION` now resolves to `double precision`.
+  before the lookup: `NOT NULL`, `NULL`, `DEFAULT ...`, `PRIMARY KEY` and
+  `GENERATED ...`, in any case. Before, a constrained type resolved to text
+  unless a `(` ended the type name, as in `VARCHAR(20) NOT NULL`. Effects
+  through the AR adapter:
+  - `Model.create!` works on a table made with `t.timestamps`.
+  - A bigserial `id` reflects as `bigint`.
+  - A timeseries `NOT NULL` column reflects as its real type.
+- `DOUBLE PRECISION`, `TIMESTAMP WITH TIME ZONE` and
+  `TIMESTAMP WITHOUT TIME ZONE` resolve to their pg types. They resolved
+  to text before.
 
 ## [0.1.0.alpha.14] — 2026-12-13
 

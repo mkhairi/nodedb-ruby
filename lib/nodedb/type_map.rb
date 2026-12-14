@@ -23,6 +23,8 @@ module NodeDB
       "TIMESTAMP TIME_KEY" => ["timestamp without time zone", 1114],
       "BIGINT TIME_KEY" => ["bigint", 20],
       "TIMESTAMPTZ" => ["timestamp with time zone", 1184],
+      "TIMESTAMP WITH TIME ZONE" => ["timestamp with time zone", 1184],
+      "TIMESTAMP WITHOUT TIME ZONE" => ["timestamp without time zone", 1114],
       "DATE" => ["date", 1082],
       "UUID" => ["uuid", 2950],
       "JSON" => ["json", 114],
@@ -33,9 +35,10 @@ module NodeDB
     }.freeze
 
     # DESCRIBE echoes the declared constraints after the type, in any
-    # order and case: "INT NOT NULL DEFAULT 0",
-    # "BIGINT DEFAULT nextval('t_id_seq') primary key".
-    CONSTRAINT_SUFFIX = /\s+(?:NOT\s+NULL|DEFAULT|PRIMARY\s+KEY)\b.*\z/im
+    # order and case: "INT NOT NULL DEFAULT 0", "INT NULL",
+    # "BIGINT DEFAULT nextval('t_id_seq') primary key",
+    # "INT GENERATED ALWAYS AS (id + 1) STORED".
+    CONSTRAINT_SUFFIX = /\s+(?:NOT\s+NULL|NULL|DEFAULT|PRIMARY\s+KEY|GENERATED)\b.*\z/im
 
     # Resolve a NodeDB type name to [pg_type_string, pg_oid].
     # Strips the constraint suffix, then precision/scale
