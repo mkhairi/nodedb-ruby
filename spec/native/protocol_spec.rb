@@ -110,10 +110,47 @@ RSpec.describe NodeDB::Native::Protocol do
       expect(described_class.decode_value([19, [-30641760000000000]])).to eq("0999-01-01T00:00:00.000000Z")
     end
 
-    it "passes duration, decimal and array-cell tags through raw" do
+    it "passes duration and array-cell tags through raw" do
       expect(described_class.decode_value([11, [5]])).to eq([5])
-      expect(described_class.decode_value([12, "x"])).to eq("x")
       expect(described_class.decode_value([18, [1]])).to eq([1])
+    end
+
+    # Hex of each native Decimal payload on cab3268e4, mapped to the text
+    # pgwire returned for the same cell.
+    {
+      "00000200d20400000000000000000000" => "12.34",
+      "00000280320000000000000000000000" => "-0.50",
+      "00000200102700000000000000000000" => "100.00",
+      "00000000000000000000000000000000" => "0",
+      "00000200000000000000000000000000" => "0.00",
+      "00000280000000000000000000000000" => "-0.00",
+      "00000000010000000000000000000000" => "1",
+      "00000080010000000000000000000000" => "-1",
+      "00000a00010000000000000000000000" => "0.0000000001",
+      "00000000ffffffffffffffffffffffff" => "79228162514264337593543950335",
+      "00000080ffffffffffffffffffffffff" => "-79228162514264337593543950335",
+      "000009001581396eb1c9be46321be427" => "12345678901234567890.123456789",
+      "00001c004ef338be917a796deb35fd03" => "0.1234567890123456789012345678",
+      "00000000000000000100000000000000" => "4294967296",
+      "00000000000000000000000001000000" => "18446744073709551616"
+    }.each do |hex, text|
+      it "decodes a Decimal tag into the text pgwire returns: #{text}" do
+        expect(described_class.decode_value([12, [hex].pack("H*")])).to eq(text)
+      end
+    end
+
+    # Built by hand, not captured: the expected text follows rust_decimal's
+    # Display (sign from the flag, zero-padded to the scale).
+    it "decodes negative zero, and the scale-28 limits, of a Decimal tag" do
+      expect(described_class.decode_value([12, ["00000080" + "00" * 12].pack("H*")])).to eq("-0")
+      expect(described_class.decode_value([12, ["00001c00" + "ff" * 12].pack("H*")])).to eq("7.9228162514264337593543950335")
+      expect(described_class.decode_value([12, ["00001c00" + "00" * 12].pack("H*")])).to eq("0.0000000000000000000000000000")
+    end
+
+    it "returns UTF-8 Decimal text and decodes a Decimal nested in an array" do
+      one = ["00000000010000000000000000000000"].pack("H*")
+      expect(described_class.decode_value([12, one]).encoding).to eq(Encoding::UTF_8)
+      expect(described_class.decode_value([6, [[12, one]]])).to eq(["1"])
     end
   end
 
