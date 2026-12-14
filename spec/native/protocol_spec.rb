@@ -88,6 +88,33 @@ RSpec.describe NodeDB::Native::Protocol do
       empty = [13, 4326, ["Point", [[Float::NAN, Float::NAN]]], nil, nil]
       expect(described_class.decode_value(empty)).to eq('{"coordinates":[],"type":"Point"}')
     end
+
+    # Payloads from a native read on cab3268e4. pgwire returned
+    # "2026-12-14T11:57:54.035792Z" for both columns.
+    it "decodes DateTime and NaiveDateTime tags into the ISO 8601 text pgwire returns" do
+      expect(described_class.decode_value([10, [1797249474035792]])).to eq("2026-12-14T11:57:54.035792Z")
+      expect(described_class.decode_value([19, [1797249474035792]])).to eq("2026-12-14T11:57:54.035792Z")
+      expect(described_class.decode_value([19, [1797249474000000]])).to eq("2026-12-14T11:57:54.000000Z")
+    end
+
+    # pgwire renders this cell as "...20:17:41.500000Z", one second late.
+    # The micros match the inserted '1969-07-20 20:17:40.5'.
+    it "decodes a pre-epoch timestamp with a fraction to the instant it holds" do
+      expect(described_class.decode_value([19, [-14182939500000]])).to eq("1969-07-20T20:17:40.500000Z")
+    end
+
+    it "pads the year and floors a negative fraction" do
+      expect(described_class.decode_value([19, [0]])).to eq("1970-01-01T00:00:00.000000Z")
+      expect(described_class.decode_value([19, [-1]])).to eq("1969-12-31T23:59:59.999999Z")
+      expect(described_class.decode_value([19, [-14182940000000]])).to eq("1969-07-20T20:17:40.000000Z")
+      expect(described_class.decode_value([19, [-30641760000000000]])).to eq("0999-01-01T00:00:00.000000Z")
+    end
+
+    it "passes duration, decimal and array-cell tags through raw" do
+      expect(described_class.decode_value([11, [5]])).to eq([5])
+      expect(described_class.decode_value([12, "x"])).to eq("x")
+      expect(described_class.decode_value([18, [1]])).to eq([1])
+    end
   end
 
   describe ".decode_response" do
