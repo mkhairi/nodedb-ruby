@@ -10,6 +10,13 @@ deprecation. Bump `N` in `0.1.0.alpha.N` for any user-visible change.
 
 ## [Unreleased]
 
+### Fixed
+
+- `SQL::Vector.search` with `filter:` returns the distance on a schemaless
+  collection with no vector index (#67). It emitted `SELECT *`, and NodeDB
+  adds no `distance` column to that without an index. It now selects
+  `vector_distance(...) AS distance`. `_surrogate` still needs the index.
+
 ## [0.1.0.alpha.15] — 2026-12-14
 
 Tracks NodeDB upstream 0.7.0-dev at `cab3268e4`. The own suite runs on
