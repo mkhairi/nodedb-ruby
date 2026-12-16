@@ -82,6 +82,20 @@ RSpec.describe NodeDB::Native::Frame do
       expect(io.string[0, 4].unpack1("N")).to eq(3)
     end
 
+    # With Nagle on, a length sent on its own delays the payload. The
+    # payload waits about 40 ms for the server's ACK of the length.
+    it "sends the length and the payload in one write" do
+      io = StringIO.new(+"".b)
+      expect(io).to receive(:write).once.and_call_original
+      described_class.write_frame(io, "abc".b)
+      expect(io.string).to eq("\x00\x00\x00\x03abc".b)
+    end
+
+    it "leaves the caller's payload unchanged" do
+      payload = "abc".b.freeze
+      expect { described_class.write_frame(StringIO.new(+"".b), payload) }.not_to raise_error
+    end
+
     it "raises when the server announces an oversized frame" do
       io = StringIO.new([NodeDB::Native::Frame::MAX_FRAME_SIZE + 1].pack("N"))
       expect { described_class.read_frame(io) }

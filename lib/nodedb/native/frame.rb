@@ -61,10 +61,10 @@ module NodeDB
         end
       end
 
-      # Write a length-prefixed frame.
+      # Write a length-prefixed frame, as one write. With two writes and
+      # Nagle on, the payload waits about 40 ms for the server's ACK.
       def write_frame(io, payload)
-        io.write([payload.bytesize].pack("N"))
-        io.write(payload)
+        io.write([payload.bytesize].pack("N"), payload)
         io.flush if io.respond_to?(:flush)
       end
 

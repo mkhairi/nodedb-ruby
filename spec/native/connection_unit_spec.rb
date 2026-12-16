@@ -83,6 +83,62 @@ RSpec.describe NodeDB::Native::Connection, "request cycle (no daemon)" do
   end
 end
 
+# The server sends each reply as two segments, the length and then the payload,
+# without TCP_NODELAY. The payload waits until the client ACKs the length, and
+# a delayed ACK takes about 40 ms on Linux.
+RSpec.describe NodeDB::Native::Connection, "round-trip latency (no daemon)" do
+  after do
+    @thread&.kill&.join
+    @listener&.close
+  end
+
+  def start_split_reply_server
+    @listener = TCPServer.new("127.0.0.1", 0)
+    @thread = Thread.new do
+      sock = @listener.accept
+      sock.read(16)
+      sock.write([NodeDB::Native::Frame::HELLO_ACK_MAGIC, 1, 0, 0, 0, 0].pack("NnNNCC"))
+      seq = 0
+      while (header = sock.read(4))
+        sock.read(header.unpack1("N"))
+        reply = MessagePack.pack({"seq" => seq += 1, "status" => 0, "columns" => ["v"], "rows" => [[[2, seq]]]})
+        sock.write([reply.bytesize].pack("N"))
+        sock.write(reply)
+      end
+    ensure
+      sock&.close
+    end
+    @listener.addr[1]
+  end
+
+  [nil, 2].each do |connect_timeout|
+    context "with connect_timeout: #{connect_timeout.inspect}" do
+      let(:conn) do
+        described_class.connect(host: "127.0.0.1", port: start_split_reply_server,
+          database: "d", username: "u", password: "p", connect_timeout: connect_timeout)
+      end
+
+      after { conn.close }
+
+      it "sets TCP_NODELAY" do
+        socket = conn.instance_variable_get(:@socket)
+
+        expect(socket.getsockopt(Socket::IPPROTO_TCP, Socket::TCP_NODELAY).bool).to be(true)
+      end
+
+      it "does not wait for a delayed ACK", if: Socket.const_defined?(:TCP_QUICKACK) do
+        conn
+        started = Process.clock_gettime(Process::CLOCK_MONOTONIC)
+        10.times { conn.run("SELECT 1") }
+        elapsed = Process.clock_gettime(Process::CLOCK_MONOTONIC) - started
+
+        # 10 delayed ACKs take at least 0.4 s.
+        expect(elapsed).to be < 0.2
+      end
+    end
+  end
+end
+
 RSpec.describe NodeDB::Native::Connection, "options and inspect (no daemon)" do
   it "refuses an sslmode that demands TLS before opening a socket" do
     expect(described_class).not_to receive(:new)
