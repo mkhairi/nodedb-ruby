@@ -10,6 +10,13 @@ deprecation. Bump `N` in `0.1.0.alpha.N` for any user-visible change.
 
 ## [Unreleased]
 
+### Fixed
+
+- A `:native` query no longer waits about 80 ms for delayed TCP ACKs. The
+  client sends each frame in one write and sets `TCP_NODELAY`. On Linux it
+  also ACKs the server's split replies at once. `SELECT 1` on loopback takes
+  0.4 ms, and took 82 ms before.
+
 ## [0.1.0.alpha.17] — 2026-12-16
 
 Tracks NodeDB upstream 0.7.1 at `7e636b3ff`.
