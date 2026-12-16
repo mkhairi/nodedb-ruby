@@ -2,8 +2,8 @@
 
 > ## ⚠️ ALPHA — DO NOT USE IN PRODUCTION
 >
-> Version: **`0.1.0.alpha.15`**. Requires NodeDB **0.4.0 or newer**
-> (verified against upstream `main` at `05905cb68` and `cab3268e4`).
+> Version: **`0.1.0.alpha.16`**. Requires NodeDB **0.4.0 or newer**
+> (verified against upstream `main` at `7e636b3ff`).
 >
 > This gem is **experimental and unaudited**. It has **never been used or tested
 > in any production environment**. APIs, SQL builders, and connection semantics
@@ -38,8 +38,8 @@ This gem is the **core** that `activerecord-nodedb-adapter` and
 | Connection       | Working — `:pg` (pg gem, simple-query mode, 6432) and `:native` (MessagePack binary protocol, 6433, no libpq) |
 | Type map         | Working (vector, geometry, json, uuid, …) |
 | SQL builders     | Vector / Graph / Timeseries / Spatial / FTS / Collection DDL — transport-agnostic (work over `:pg` and `:native`) |
-| NodeDB versions  | **0.4.0+** (latest retest 2026-12-14: own suite on `main` at `05905cb68`, `activerecord-nodedb-adapter`'s suite on `cab3268e4`) |
-| Test suite       | own suite: 215 examples, 0 failures; also exercised via `activerecord-nodedb-adapter`'s suite (see that repo's Known issues for current status) |
+| NodeDB versions  | **0.4.0+** (latest retest 2026-12-16 against `main` at `7e636b3ff`) |
+| Test suite       | own suite: 223 examples, 0 failures; also exercised via `activerecord-nodedb-adapter`'s suite (see that repo's Known issues for current status) |
 
 ## Requirements
 
@@ -50,7 +50,7 @@ This gem is the **core** that `activerecord-nodedb-adapter` and
   builders emit DDL and engine clauses that 0.3.x rejects, and its
   on-disk format is incompatible (a pre-0.4 data directory makes the
   daemon panic at boot — start fresh). Verified against upstream
-  `main` at `05905cb68` and `cab3268e4`.
+  `main` at `7e636b3ff`.
 - A running NodeDB instance — `pgwire` on `localhost:6432` for `:pg`,
   and/or the native protocol on `localhost:6433` for `:native`. `:pg`
   is the primary transport.
