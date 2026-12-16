@@ -7,7 +7,9 @@ module NodeDB
       # Without a filter: `SEARCH ... USING VECTOR()`. NodeDB rewrites that
       # into `SELECT * ... ORDER BY vector_distance(...) LIMIT k`, but only
       # when nothing follows the closing parenthesis. So a filtered search
-      # emits the rewritten form with the filter in a WHERE clause. The
+      # emits the rewritten form with the filter in a WHERE clause. It names
+      # the distance in the select list, because `SELECT *` has no `distance`
+      # column on a schemaless collection without a vector index. The
       # parentheses turn a filter that ends in a `--` comment into a parse
       # error, instead of a comment that drops ORDER BY and LIMIT.
       #
@@ -20,8 +22,9 @@ module NodeDB
         vector_literal = "ARRAY[#{finite_floats(embedding).join(", ")}]"
         return "SEARCH #{table} USING VECTOR(#{column}, #{vector_literal}, #{limit.to_i})" unless filter
 
-        "SELECT * FROM #{table} WHERE (#{filter}) " \
-          "ORDER BY vector_distance(#{column}, #{vector_literal}) LIMIT #{limit.to_i}"
+        distance = "vector_distance(#{column}, #{vector_literal})"
+        "SELECT *, #{distance} AS distance FROM #{table} WHERE (#{filter}) " \
+          "ORDER BY #{distance} LIMIT #{limit.to_i}"
       end
 
       # Without this check a nil or non-numeric value becomes 0.0 and the search

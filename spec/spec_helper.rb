@@ -1,6 +1,7 @@
 require "nodedb"
 
 NODEDB_NATIVE_HOST = ENV.fetch("NODEDB_HOST", "localhost")
+NODEDB_PG_PORT = Integer(ENV.fetch("NODEDB_PG_PORT", "6432"))
 NODEDB_NATIVE_PORT = Integer(ENV.fetch("NODEDB_NATIVE_PORT", "6433"))
 NODEDB_DATABASE = ENV.fetch("NODEDB_DATABASE", "default")
 NODEDB_USER = ENV.fetch("NODEDB_USER", "nodedb")
