@@ -82,8 +82,8 @@ RSpec.describe NodeDB::Native::Frame do
       expect(io.string[0, 4].unpack1("N")).to eq(3)
     end
 
-    # A length sent on its own makes the server's TCP stack hold its ACK back
-    # for about 40 ms, and the payload waits for that ACK.
+    # With Nagle on, a length sent on its own delays the payload. The
+    # payload waits about 40 ms for the server's ACK of the length.
     it "sends the length and the payload in one write" do
       io = StringIO.new(+"".b)
       expect(io).to receive(:write).once.and_call_original

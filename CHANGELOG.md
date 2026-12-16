@@ -12,8 +12,8 @@ deprecation. Bump `N` in `0.1.0.alpha.N` for any user-visible change.
 
 ### Fixed
 
-- A `:native` query no longer waits about 80 ms for delayed TCP ACKs. The
-  client sends each frame in one write and sets `TCP_NODELAY`. On Linux it
+- On Linux, a `:native` query no longer waits about 80 ms for delayed TCP
+  ACKs. The client sends each frame in one write and sets `TCP_NODELAY`. It
   also ACKs the server's split replies at once. `SELECT 1` on loopback takes
   0.4 ms, and took 82 ms before.
 

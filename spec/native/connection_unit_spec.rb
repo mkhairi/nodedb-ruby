@@ -87,10 +87,8 @@ end
 # without TCP_NODELAY. The payload waits until the client ACKs the length, and
 # a delayed ACK takes about 40 ms on Linux.
 RSpec.describe NodeDB::Native::Connection, "round-trip latency (no daemon)" do
-  before { skip "TCP_QUICKACK is Linux only" unless Socket.const_defined?(:TCP_QUICKACK) }
-
   after do
-    @thread&.kill
+    @thread&.kill&.join
     @listener&.close
   end
 
@@ -107,23 +105,36 @@ RSpec.describe NodeDB::Native::Connection, "round-trip latency (no daemon)" do
         sock.write([reply.bytesize].pack("N"))
         sock.write(reply)
       end
+    ensure
+      sock&.close
     end
     @listener.addr[1]
   end
 
   [nil, 2].each do |connect_timeout|
-    it "does not wait for a delayed ACK (connect_timeout: #{connect_timeout.inspect})" do
-      conn = described_class.connect(host: "127.0.0.1", port: start_split_reply_server,
-        database: "d", username: "u", password: "p", connect_timeout: connect_timeout)
+    context "with connect_timeout: #{connect_timeout.inspect}" do
+      let(:conn) do
+        described_class.connect(host: "127.0.0.1", port: start_split_reply_server,
+          database: "d", username: "u", password: "p", connect_timeout: connect_timeout)
+      end
 
-      started = Process.clock_gettime(Process::CLOCK_MONOTONIC)
-      10.times { conn.run("SELECT 1") }
-      elapsed = Process.clock_gettime(Process::CLOCK_MONOTONIC) - started
+      after { conn.close }
 
-      # 10 delayed ACKs take at least 0.4 s.
-      expect(elapsed).to be < 0.2
-    ensure
-      conn&.close
+      it "sets TCP_NODELAY" do
+        socket = conn.instance_variable_get(:@socket)
+
+        expect(socket.getsockopt(Socket::IPPROTO_TCP, Socket::TCP_NODELAY).bool).to be(true)
+      end
+
+      it "does not wait for a delayed ACK", if: Socket.const_defined?(:TCP_QUICKACK) do
+        conn
+        started = Process.clock_gettime(Process::CLOCK_MONOTONIC)
+        10.times { conn.run("SELECT 1") }
+        elapsed = Process.clock_gettime(Process::CLOCK_MONOTONIC) - started
+
+        # 10 delayed ACKs take at least 0.4 s.
+        expect(elapsed).to be < 0.2
+      end
     end
   end
 end
