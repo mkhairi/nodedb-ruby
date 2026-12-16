@@ -10,6 +10,19 @@ deprecation. Bump `N` in `0.1.0.alpha.N` for any user-visible change.
 
 ## [Unreleased]
 
+### Changed
+
+- Requires NodeDB upstream `main` at `7e636b3ff` (0.7.1) or newer. Until
+  NodeDB 1.0, this gem supports only the latest NodeDB build.
+
+### Removed
+
+- `Collection.create` no longer maps `engine: :fts` to `document_strict`.
+  Breaking: NodeDB has no `fts` engine and rejects the statement. Use
+  `engine: :document_strict` with `SQL::FTS.create_index`.
+- `Schema.normalize` no longer merges duplicate DESCRIBE rows for one column.
+  NodeDB sends one row for each column.
+
 ## [0.1.0.alpha.16] — 2026-12-16
 
 Tracks NodeDB upstream 0.7.1 at `7e636b3ff`.

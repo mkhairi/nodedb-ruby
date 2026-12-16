@@ -10,10 +10,8 @@ module NodeDB
 
       # Returns a time_bucket() SQL fragment for use in SELECT.
       # Assumes the TIME_KEY column is named `timestamp` — NodeDB's own default
-      # and what `Collection.create` declares. Older builds renamed any TIME_KEY
-      # column to `timestamp` on projection; current builds honour the declared
-      # name verbatim, so a collection with a differently-named TIME_KEY needs
-      # its own clauses.
+      # and what `Collection.create` declares. A collection with a
+      # differently-named TIME_KEY needs its own clauses.
       def self.time_bucket(interval, as: :bucket)
         interval = interval.to_s
         unless INTERVAL_RE.match?(interval)

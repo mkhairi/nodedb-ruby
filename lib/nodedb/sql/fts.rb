@@ -2,10 +2,10 @@ module NodeDB
   module SQL
     # SQL builders for NodeDB full-text search.
     #
-    # NodeDB removed the standalone `fts` engine. FTS now runs on a
-    # document_strict (or schemaless) collection with a separate
-    # CREATE FULLTEXT INDEX; `text_match(col, query)` is the filtering
-    # predicate and now excludes non-matching rows server-side.
+    # NodeDB has no `fts` engine. FTS runs on a document_strict (or
+    # schemaless) collection with a separate CREATE FULLTEXT INDEX;
+    # `text_match(col, query)` is the filtering predicate and excludes
+    # non-matching rows server-side.
     module FTS
       # CREATE FULLTEXT INDEX <name> ON <collection> (<column>)
       #

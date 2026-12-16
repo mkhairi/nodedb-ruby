@@ -5,7 +5,7 @@ module NodeDB
     # SQL builders for NodeDB graph operations.
     # All string args (from, to, type, props) must already be quoted by caller.
     module Graph
-      # in_collection: quoted collection name (required — NodeDB syntax changed to require IN clause)
+      # in_collection: quoted collection name. NodeDB requires the IN clause.
       def self.insert_edge(from:, to:, type:, properties_json:, in_collection:)
         "GRAPH INSERT EDGE IN #{in_collection} FROM #{from} TO #{to} TYPE #{type} PROPERTIES #{properties_json}"
       end
@@ -18,9 +18,7 @@ module NodeDB
       # The clause is always emitted, because NodeDB traverses `out` only
       # when DIRECTION is absent.
       #
-      # in_collection: quoted collection name (required — current upstream
-      # rejects the IN-less form with a parse error, same syntax change
-      # that hit insert_edge and delete_edge)
+      # in_collection: quoted collection name. NodeDB requires the IN clause.
       def self.traverse(from:, depth:, in_collection:, direction: :both)
         dir = DIRECTIONS.fetch(direction.to_s.downcase.to_sym) do
           raise ArgumentError, "direction must be one of #{DIRECTIONS.keys.join(", ")}, got #{direction.inspect}"
@@ -32,7 +30,7 @@ module NodeDB
       #
       # Hash- and Array-valued options are JSON-encoded so the rendered SQL
       # stays valid. Motivating example: personalized PageRank in NodeDB
-      # v0.3.0+ takes `PERSONALIZATION { "alice": 1.0, "bob": 0.5 }`; without
+      # takes `PERSONALIZATION { "alice": 1.0, "bob": 0.5 }`; without
       # explicit JSON encoding a Ruby Hash renders as `{"alice"=>1.0}` and
       # the parser rejects it.
       def self.algo(table:, algo:, **options)
@@ -40,16 +38,14 @@ module NodeDB
         "GRAPH ALGO #{algo.to_s.upcase} ON #{table} #{opts_clause}".strip
       end
 
-      # in_collection: quoted collection name (required — current upstream
-      # rejects the IN-less form with a parse error, same syntax change
-      # that hit insert_edge)
+      # in_collection: quoted collection name. NodeDB requires the IN clause.
       def self.delete_edge(from:, to:, type:, in_collection:)
         "GRAPH DELETE EDGE IN #{in_collection} FROM #{from} TO #{to} TYPE #{type}"
       end
 
       # SHOW GRAPH STATS [<collection>] [VERBOSE] [AS OF SYSTEM TIME <ms>]
       #
-      # NodeDB v0.3.0+ exposes persistent O(1) edge-store counters
+      # NodeDB exposes persistent O(1) edge-store counters
       # (`edge_count`, `distinct_node_count`, `distinct_label_count`, per-label
       # counts) via a `SHOW` command. Omitting `collection` aggregates across
       # the tenant. `verbose: true` returns one row per (collection, label);

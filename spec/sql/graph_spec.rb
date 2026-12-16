@@ -75,7 +75,7 @@ RSpec.describe NodeDB::SQL::Graph do
       expect(sql).to eq("GRAPH ALGO PAGERANK ON users DAMPING 0.85 ITERATIONS 20")
     end
 
-    it "JSON-encodes Hash options so PERSONALIZATION matches NodeDB v0.3.0 syntax" do
+    it "JSON-encodes Hash options so PERSONALIZATION matches NodeDB syntax" do
       sql = described_class.algo(
         table: "'users'",
         algo: :pagerank,
