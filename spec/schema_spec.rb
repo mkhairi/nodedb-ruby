@@ -33,7 +33,7 @@ RSpec.describe NodeDB::Schema do
   end
 
   describe ".columns" do
-    it "returns typed columns, deduped and without internals" do
+    it "returns typed columns without internals" do
       cols = described_class.columns(conn, name)
 
       expect(cols.map(&:name)).to eq(%w[id label score emb])
@@ -46,7 +46,7 @@ RSpec.describe NodeDB::Schema do
       expect(emb.oid).to eq(25)
     end
 
-    it "marks the primary key even though DESCRIBE splits it across duplicate rows" do
+    it "marks the primary key" do
       id = described_class.columns(conn, name).first
       expect(id.primary_key).to be(true)
       expect(described_class.columns(conn, name).count(&:primary_key)).to eq(1)
@@ -81,8 +81,7 @@ RSpec.describe NodeDB::Schema do
 
     it "normalizes raw DESCRIBE hashes without a connection" do
       cols = described_class.normalize([
-        {"field" => "id", "type" => "TEXT", "nullable" => "false"},
-        {"field" => "id", "type" => "TEXT PRIMARY KEY", "nullable" => "true"},
+        {"field" => "id", "type" => "TEXT PRIMARY KEY", "nullable" => "false"},
         {"field" => "n", "type" => "INTEGER", "nullable" => "true"},
         {"field" => "__storage", "type" => "document_strict", "nullable" => "false"}
       ])

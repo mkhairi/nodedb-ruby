@@ -2,8 +2,8 @@
 
 > ## ⚠️ ALPHA — DO NOT USE IN PRODUCTION
 >
-> Version: **`0.1.0.alpha.16`**. Requires NodeDB **0.4.0 or newer**
-> (verified against upstream `main` at `7e636b3ff`).
+> Version: **`0.1.0.alpha.16`**. Requires NodeDB **0.7.1**,
+> upstream `main` at `7e636b3ff` or newer.
 >
 > This gem is **experimental and unaudited**. It has **never been used or tested
 > in any production environment**. APIs, SQL builders, and connection semantics
@@ -38,7 +38,7 @@ This gem is the **core** that `activerecord-nodedb-adapter` and
 | Connection       | Working — `:pg` (pg gem, simple-query mode, 6432) and `:native` (MessagePack binary protocol, 6433, no libpq) |
 | Type map         | Working (vector, geometry, json, uuid, …) |
 | SQL builders     | Vector / Graph / Timeseries / Spatial / FTS / Collection DDL — transport-agnostic (work over `:pg` and `:native`) |
-| NodeDB versions  | **0.4.0+** (latest retest 2026-12-16 against `main` at `7e636b3ff`) |
+| NodeDB versions  | **0.7.1**, `main` at `7e636b3ff` or newer (latest retest 2026-12-16) |
 | Test suite       | own suite: 223 examples, 0 failures; also exercised via `activerecord-nodedb-adapter`'s suite (see that repo's Known issues for current status) |
 
 ## Requirements
@@ -46,11 +46,10 @@ This gem is the **core** that `activerecord-nodedb-adapter` and
 - Ruby 4.0+ (tested on 4.0.1)
 - `pg` gem (libpq client) — only for the default `:pg` transport
 - `msgpack` gem — for the `:native` transport
-- **NodeDB 0.4.0 or newer.** Earlier lines are not supported: the
-  builders emit DDL and engine clauses that 0.3.x rejects, and its
-  on-disk format is incompatible (a pre-0.4 data directory makes the
-  daemon panic at boot — start fresh). Verified against upstream
-  `main` at `7e636b3ff`.
+- **NodeDB 0.7.1**, upstream `main` at `7e636b3ff` or newer. Until
+  NodeDB 1.0, this gem supports only the latest NodeDB build. NodeDB can
+  change its on-disk format between builds, so start with a fresh data
+  directory.
 - A running NodeDB instance — `pgwire` on `localhost:6432` for `:pg`,
   and/or the native protocol on `localhost:6433` for `:native`. `:pg`
   is the primary transport.
@@ -154,8 +153,8 @@ NodeDB::Schema.columns(conn, "articles", internal: true)  # include __storage et
 NodeDB::Schema.collections(conn)                          # => ["articles", ...]
 ```
 
-Normalizes the raw DESCRIBE quirks (duplicate primary-key rows,
-`__`-prefixed internals) so adapters don't have to.
+Hides the internal rows DESCRIBE returns (`__`-prefixed ones, and the
+`document` row of a schemaless collection) so adapters don't have to.
 
 ### SQL builders
 
@@ -213,7 +212,7 @@ NodeDB::SQL::Collection.create("orders", engine: :document_strict,
 # WITH (engine='document_strict', bitemporal=true)
 
 # Personalized PageRank — Hash options are JSON-encoded so the
-# rendered SQL matches NodeDB v0.3.0's PERSONALIZATION clause.
+# rendered SQL matches NodeDB's PERSONALIZATION clause.
 NodeDB::SQL::Graph.algo(
   table: "'users'", algo: :pagerank,
   damping: 0.85, personalization: { "alice" => 1.0, "bob" => 0.5 }
@@ -240,12 +239,12 @@ NodeDB::TypeMap.cast("uuid",   "f5d297…")          # => "f5d297…"
 - [x] PG-based connection wrapper
 - [x] Type map for NodeDB-specific types (vector, geometry, json, uuid)
 - [x] SQL builders
-  - [x] `Collection.create` (with `engine_options:` for WITH-clause settings + `flags:` for `BITEMPORAL` / `APPEND_ONLY` / `HASH_CHAIN`, v0.3.0+) / `drop` / `show` / `drop_if_exists`
+  - [x] `Collection.create` (with `engine_options:` for WITH-clause settings + `flags:` for `BITEMPORAL` / `APPEND_ONLY` / `HASH_CHAIN`) / `drop` / `show` / `drop_if_exists`
   - [x] `Vector.search` (`SEARCH … USING VECTOR(col, ARRAY[…], limit)`)
-  - [x] `Graph.insert_edge` / `traverse` / `algo` (Hash/Array options JSON-encoded for v0.3.0's `PERSONALIZATION`) / `delete_edge` / `stats` (`SHOW GRAPH STATS`, v0.3.0+)
+  - [x] `Graph.insert_edge` / `traverse` / `algo` (Hash/Array options JSON-encoded for `PERSONALIZATION`) / `delete_edge` / `stats` (`SHOW GRAPH STATS`)
   - [x] `Timeseries.create` / `time_bucket` / range helpers
   - [x] `Spatial.distance` / `within_distance` / `intersects`
-  - [x] `FTS.search` (uses `text_match()` server-side filtering; bm25 projection retired upstream 2026-05-18) + `create_index` / `drop_index`
+  - [x] `FTS.search` (uses `text_match()` server-side filtering) + `create_index` / `drop_index`
 
 ### Pending
 - [x] Connection pooling helper (`NodeDB::Pool`, wraps `connection_pool`)
@@ -253,7 +252,7 @@ NodeDB::TypeMap.cast("uuid",   "f5d297…")          # => "f5d297…"
       single-row mode; `:pg` transport)
 - [ ] Async / fiber-based adapter for `async-pg`
 - [x] Schema introspection helpers (`NodeDB::Schema.columns` /
-      `.collections` — typed, deduped, internals filtered)
+      `.collections` — typed, internals filtered)
 - [ ] First-class `RETURNING` parsing for `INSERT … RETURNING id`
 - [x] CHANGELOG.md
 - [x] RSpec coverage for SQL builders in isolation (`spec/sql/`, 14 examples on alpha.5; expanding per release)

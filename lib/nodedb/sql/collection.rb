@@ -5,7 +5,8 @@ module NodeDB
     module Collection
       # Returns CREATE COLLECTION SQL.
       # columns:        array of pre-formatted "name TYPE [constraints]" strings.
-      # engine:         :timeseries | :kv | :columnar | :spatial | :fts | nil (document)
+      # engine:         :timeseries | :kv | :columnar | :spatial | :vector |
+      #                 :document_strict | nil (document)
       # engine_options: extra key/value pairs serialised into the WITH clause,
       #                 e.g. { retention: "30d", compression: "zstd" }
       #
@@ -78,16 +79,10 @@ module NodeDB
       end
       private_class_method :build_with_clause
 
-      # NodeDB removed the standalone `fts` engine: full-text search now
-      # lives on a document_strict collection plus a separate
-      # CREATE FULLTEXT INDEX. Map `engine: :fts` to document_strict so
-      # legacy callers/migrations keep working. `:document`/nil need no
-      # engine clause at all.
+      # `:document`/nil need no engine clause at all.
       def self.effective_engine(engine)
         engine_sym = engine&.to_sym
-        return nil if engine_sym.nil? || engine_sym == :document
-
-        (engine_sym == :fts) ? :document_strict : engine_sym
+        engine_sym unless engine_sym == :document
       end
       private_class_method :effective_engine
     end
