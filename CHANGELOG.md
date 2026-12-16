@@ -10,6 +10,10 @@ deprecation. Bump `N` in `0.1.0.alpha.N` for any user-visible change.
 
 ## [Unreleased]
 
+## [0.1.0.alpha.16] — 2026-12-16
+
+Tracks NodeDB upstream 0.7.1 at `7e636b3ff`.
+
 ### Fixed
 
 - `SQL::Vector.search` with `filter:` returns the distance on a schemaless
