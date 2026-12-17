@@ -63,9 +63,22 @@ module NodeDB
         sql
       end
 
+      # NodeDB finds the end of a JSON value with SQL quote rules. It does not
+      # know `\"`, and it reads a quote, a brace, a bracket or an opening
+      # parenthesis inside a string as syntax. The \u form is the same JSON
+      # value without the character.
+      JSON_STRING_ESCAPES = {
+        '\"' => '\u0022', "'" => '\u0027', "(" => '\u0028',
+        "{" => '\u007b', "}" => '\u007d', "[" => '\u005b', "]" => '\u005d'
+      }.freeze
+      private_constant :JSON_STRING_ESCAPES
+
       def self.render_algo_value(value)
         case value
-        when Hash, Array then JSON.generate(value)
+        when Hash, Array
+          JSON.generate(value).gsub(/"(?:[^"\\]|\\.)*"/) do |string|
+            %("#{string[1..-2].gsub(/\\"|['({}\[\]]/, JSON_STRING_ESCAPES)}")
+          end
         else value.to_s
         end
       end

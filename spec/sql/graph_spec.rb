@@ -94,6 +94,54 @@ RSpec.describe NodeDB::SQL::Graph do
       expect(sql).to eq(%(GRAPH ALGO PAGERANK ON g SEEDS ["a","b"]))
     end
 
+    # Names with characters that NodeDB reads as syntax, and names that guard
+    # the escape itself.
+    {
+      "o'neil" => '"o\u0027neil"',
+      "a}b{c" => '"a\u007db\u007bc"',
+      "a[1]" => '"a\u005b1\u005d"',
+      "f(x)" => '"f\u0028x)"',
+      'say "hi"' => '"say \u0022hi\u0022"',
+      "end\\" => '"end\\\\"',
+      'a\\"b' => '"a\\\\\u0022b"',
+      'a\\u007db' => '"a\\\\u007db"'
+    }.each do |name, json|
+      it "escapes the node name #{name} and keeps the same JSON value" do
+        hash = described_class.algo(table: "g", algo: :pagerank, personalization: {name => 1.0})
+        list = described_class.algo(table: "g", algo: :pagerank, seeds: [name])
+
+        expect(hash).to eq("GRAPH ALGO PAGERANK ON g PERSONALIZATION {#{json}:1.0}")
+        expect(list).to eq("GRAPH ALGO PAGERANK ON g SEEDS [#{json}]")
+        expect(JSON.parse("[#{json}]")).to eq([name])
+      end
+    end
+
+    it "ranks a seed whose name has characters that NodeDB reads as syntax", :integration do
+      conn = NodeDB::Connection.connect(
+        host: NODEDB_NATIVE_HOST, port: NODEDB_NATIVE_PORT,
+        dbname: NODEDB_DATABASE, user: NODEDB_USER, password: NODEDB_PASSWORD,
+        protocol: :native
+      )
+      coll = "graph_algo_#{SecureRandom.hex(4)}"
+      conn.run("CREATE COLLECTION #{coll}")
+      names = ["o'neil", "a}b", "a{b", 'say "hi"', "end\\", "a[1]", "f(x)"]
+      names.each do |name|
+        conn.run(described_class.insert_edge(
+          from: "'#{name.gsub("'", "''")}'", to: "'hub'", type: "'knows'", properties_json: "'{}'", in_collection: "'#{coll}'"
+        ))
+      end
+
+      ranked = names.map do |name|
+        sql = described_class.algo(table: coll, algo: :pagerank, personalization: {name => 1.0}, iterations: 5)
+        conn.run(sql).reject { |row| row["node_id"] == "hub" }.max_by { |row| row["rank"].to_f }["node_id"]
+      end
+
+      expect(ranked).to eq(names)
+    ensure
+      conn&.run(NodeDB::SQL::Collection.drop_if_exists(coll))
+      conn&.close
+    end
+
     it "strips trailing whitespace when no options are passed" do
       sql = described_class.algo(table: "g", algo: :pagerank)
 

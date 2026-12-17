@@ -10,6 +10,14 @@ deprecation. Bump `N` in `0.1.0.alpha.N` for any user-visible change.
 
 ## [Unreleased]
 
+### Fixed
+
+- `SQL::Graph.algo` no longer fails for a `personalization:` name with `}`,
+  or with `'` or `{` when another option follows, such as `o'neil`. The
+  builder writes quotes, braces, brackets and opening parentheses inside
+  JSON strings as `\u` escapes, because NodeDB reads the plain characters
+  as syntax.
+
 ## [0.1.0.alpha.18] — 2026-12-16
 
 Tracks NodeDB upstream 0.7.1 at `1db539229`. Requires NodeDB upstream
