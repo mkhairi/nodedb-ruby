@@ -10,6 +10,11 @@ deprecation. Bump `N` in `0.1.0.alpha.N` for any user-visible change.
 
 ## [Unreleased]
 
+## [0.1.0.alpha.19] — 2026-12-17
+
+Tracks NodeDB upstream 0.7.1 at `cfcd03ddc`. Requires NodeDB upstream
+`main` at `7e636b3ff` or newer.
+
 ### Fixed
 
 - `SQL::Graph.algo` no longer fails for a `personalization:` name with `}`,
