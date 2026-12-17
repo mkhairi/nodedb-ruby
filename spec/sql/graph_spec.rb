@@ -94,11 +94,13 @@ RSpec.describe NodeDB::SQL::Graph do
       expect(sql).to eq(%(GRAPH ALGO PAGERANK ON g SEEDS ["a","b"]))
     end
 
-    # Each name is one that NodeDB misreads when the character is written plainly.
+    # Names with characters that NodeDB reads as syntax, and names that guard
+    # the escape itself.
     {
       "o'neil" => '"o\u0027neil"',
       "a}b{c" => '"a\u007db\u007bc"',
       "a[1]" => '"a\u005b1\u005d"',
+      "f(x)" => '"f\u0028x)"',
       'say "hi"' => '"say \u0022hi\u0022"',
       "end\\" => '"end\\\\"',
       'a\\"b' => '"a\\\\\u0022b"',
@@ -114,7 +116,7 @@ RSpec.describe NodeDB::SQL::Graph do
       end
     end
 
-    it "ranks a seed whose name has quotes, braces or a backslash", :integration do
+    it "ranks a seed whose name has characters that NodeDB reads as syntax", :integration do
       conn = NodeDB::Connection.connect(
         host: NODEDB_NATIVE_HOST, port: NODEDB_NATIVE_PORT,
         dbname: NODEDB_DATABASE, user: NODEDB_USER, password: NODEDB_PASSWORD,
@@ -122,7 +124,7 @@ RSpec.describe NodeDB::SQL::Graph do
       )
       coll = "graph_algo_#{SecureRandom.hex(4)}"
       conn.run("CREATE COLLECTION #{coll}")
-      names = ["o'neil", "a}b", "a{b", 'say "hi"', "end\\", "a[1]"]
+      names = ["o'neil", "a}b", "a{b", 'say "hi"', "end\\", "a[1]", "f(x)"]
       names.each do |name|
         conn.run(described_class.insert_edge(
           from: "'#{name.gsub("'", "''")}'", to: "'hub'", type: "'knows'", properties_json: "'{}'", in_collection: "'#{coll}'"
