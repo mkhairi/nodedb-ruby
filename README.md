@@ -39,7 +39,7 @@ This gem is the **core** that `activerecord-nodedb-adapter` and
 | Type map         | Working (vector, geometry, json, uuid, …) |
 | SQL builders     | Vector / Graph / Timeseries / Spatial / FTS / Collection DDL — transport-agnostic (work over `:pg` and `:native`) |
 | NodeDB versions  | **0.7.1**, `main` at `7e636b3ff` or newer (latest retest 2026-12-16) |
-| Test suite       | own suite: 229 examples, 0 failures; also exercised via `activerecord-nodedb-adapter`'s suite (see that repo's Known issues for current status) |
+| Test suite       | own suite: 237 examples, 0 failures; also exercised via `activerecord-nodedb-adapter`'s suite (see that repo's Known issues for current status) |
 
 ## Requirements
 
