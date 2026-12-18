@@ -2,7 +2,7 @@
 
 > ## ⚠️ ALPHA — DO NOT USE IN PRODUCTION
 >
-> Version: **`0.1.0.alpha.19`**. Requires NodeDB **0.7.1**,
+> Version: **`0.1.0.alpha.20`**. Requires NodeDB **0.7.1**,
 > upstream `main` at `8fd197474` or newer.
 >
 > This gem is **experimental and unaudited**. It has **never been used or tested
