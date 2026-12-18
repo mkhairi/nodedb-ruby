@@ -10,6 +10,15 @@ deprecation. Bump `N` in `0.1.0.alpha.N` for any user-visible change.
 
 ## [Unreleased]
 
+Requires NodeDB upstream `main` at `8fd197474` or newer.
+
+### Removed
+
+- The `:native` transport no longer sets `TCP_QUICKACK` before each read.
+  NodeDB on `8fd197474` sends the payload without waiting for a delayed
+  ACK. On an older build, a `:native` query takes about 40 ms longer on
+  Linux.
+
 ## [0.1.0.alpha.19] — 2026-12-17
 
 Tracks NodeDB upstream 0.7.1 at `cfcd03ddc`. Requires NodeDB upstream

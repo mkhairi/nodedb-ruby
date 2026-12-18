@@ -51,7 +51,6 @@ module NodeDB
           end
         @socket.sync = true if @socket.respond_to?(:sync=)
         @socket.setsockopt(Socket::IPPROTO_TCP, Socket::TCP_NODELAY, 1)
-        @quick_ack = Socket.const_defined?(:TCP_QUICKACK) # Linux only
 
         @socket.write(Frame.hello_payload)
         handshake_deadline = connect_timeout && Process.clock_gettime(Process::CLOCK_MONOTONIC) + connect_timeout
@@ -168,14 +167,6 @@ module NodeDB
         nil
       end
 
-      # NodeDB sends the length and the payload of a reply as two segments,
-      # without TCP_NODELAY. The payload waits for the ACK of the length, and
-      # Linux delays that ACK by about 40 ms. The kernel clears this option
-      # on its own, so each read sets it again.
-      def quick_ack
-        @socket.setsockopt(Socket::IPPROTO_TCP, Socket::TCP_QUICKACK, 1) if @quick_ack
-      end
-
       # Collapse a Partial (streamed) response into one Response. Frames for
       # another seq are stale leftovers of an earlier request: skip them, as
       # the reference client does. An error terminal frame wins over any
@@ -183,7 +174,6 @@ module NodeDB
       def read_response(seq, deadline = nil)
         acc = nil
         loop do
-          quick_ack
           resp = Protocol.decode_response(Frame.read_frame(@socket, deadline: deadline))
           next unless resp.seq == seq
           return resp if resp.error?
