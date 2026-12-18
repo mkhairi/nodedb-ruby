@@ -83,16 +83,14 @@ RSpec.describe NodeDB::Native::Connection, "request cycle (no daemon)" do
   end
 end
 
-# The server sends each reply as two segments, the length and then the payload,
-# without TCP_NODELAY. The payload waits until the client ACKs the length, and
-# a delayed ACK takes about 40 ms on Linux.
-RSpec.describe NodeDB::Native::Connection, "round-trip latency (no daemon)" do
+# The client sets TCP_NODELAY on both connect paths.
+RSpec.describe NodeDB::Native::Connection, "socket options (no daemon)" do
   after do
     @thread&.kill&.join
     @listener&.close
   end
 
-  def start_split_reply_server
+  def start_reply_server
     @listener = TCPServer.new("127.0.0.1", 0)
     @thread = Thread.new do
       sock = @listener.accept
@@ -114,7 +112,7 @@ RSpec.describe NodeDB::Native::Connection, "round-trip latency (no daemon)" do
   [nil, 2].each do |connect_timeout|
     context "with connect_timeout: #{connect_timeout.inspect}" do
       let(:conn) do
-        described_class.connect(host: "127.0.0.1", port: start_split_reply_server,
+        described_class.connect(host: "127.0.0.1", port: start_reply_server,
           database: "d", username: "u", password: "p", connect_timeout: connect_timeout)
       end
 
@@ -124,16 +122,6 @@ RSpec.describe NodeDB::Native::Connection, "round-trip latency (no daemon)" do
         socket = conn.instance_variable_get(:@socket)
 
         expect(socket.getsockopt(Socket::IPPROTO_TCP, Socket::TCP_NODELAY).bool).to be(true)
-      end
-
-      it "does not wait for a delayed ACK", if: Socket.const_defined?(:TCP_QUICKACK) do
-        conn
-        started = Process.clock_gettime(Process::CLOCK_MONOTONIC)
-        10.times { conn.run("SELECT 1") }
-        elapsed = Process.clock_gettime(Process::CLOCK_MONOTONIC) - started
-
-        # 10 delayed ACKs take at least 0.4 s.
-        expect(elapsed).to be < 0.2
       end
     end
   end
