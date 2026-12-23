@@ -10,6 +10,15 @@ deprecation. Bump `N` in `0.1.0.alpha.N` for any user-visible change.
 
 ## [Unreleased]
 
+### Fixed
+
+- `SQL::Spatial.bbox_filter` now returns
+  `ST_Intersects(column, ST_MakeEnvelope(...))`. NodeDB rejects the old
+  `&&` operator, so every query with the filter failed. The envelope no
+  longer takes an SRID argument. A point on the edge of the box matches.
+  NodeDB tests a line or polygon by its real shape, not by its bounding
+  box, so the filter can return fewer rows than PostGIS `&&`.
+
 ## [0.1.0.alpha.20] — 2026-12-18
 
 Tracks NodeDB upstream 0.7.1 at `8fd197474`. Requires NodeDB upstream
