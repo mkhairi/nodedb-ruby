@@ -4,18 +4,18 @@ require "securerandom"
 RSpec.describe NodeDB::Schema do
   def nodedb_pg_up?
     require "socket"
-    Socket.tcp(NODEDB_NATIVE_HOST, 6432, connect_timeout: 1) { true }
+    Socket.tcp(NODEDB_NATIVE_HOST, NODEDB_PG_PORT, connect_timeout: 1) { true }
   rescue
     false
   end
 
   before(:all) do
-    skip "NodeDB pgwire port 6432 unreachable" unless nodedb_pg_up?
+    skip "NodeDB pgwire port #{NODEDB_PG_PORT} unreachable" unless nodedb_pg_up?
   end
 
   let(:conn) do
     NodeDB::Connection.connect(
-      host: NODEDB_NATIVE_HOST, port: 6432,
+      host: NODEDB_NATIVE_HOST, port: NODEDB_PG_PORT,
       dbname: NODEDB_DATABASE, user: NODEDB_USER, password: NODEDB_PASSWORD
     )
   end
