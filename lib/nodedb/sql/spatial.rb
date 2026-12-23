@@ -12,7 +12,7 @@ module NodeDB
       end
 
       def self.bbox_filter(column:, min_lon:, min_lat:, max_lon:, max_lat:)
-        "#{column} && ST_MakeEnvelope(#{min_lon.to_f}, #{min_lat.to_f}, #{max_lon.to_f}, #{max_lat.to_f}, 4326)"
+        "ST_Intersects(#{column}, ST_MakeEnvelope(#{min_lon.to_f}, #{min_lat.to_f}, #{max_lon.to_f}, #{max_lat.to_f}))"
       end
     end
   end
