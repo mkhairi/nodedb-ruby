@@ -90,7 +90,7 @@ RSpec.describe NodeDB::Pool do
 
     let(:pool) do
       described_class.new(
-        size: 2, timeout: 2, port: NODEDB_PG_PORT,
+        size: 2, timeout: 2, host: NODEDB_NATIVE_HOST, port: NODEDB_PG_PORT,
         dbname: NODEDB_DATABASE, user: NODEDB_USER, password: NODEDB_PASSWORD
       )
     end
