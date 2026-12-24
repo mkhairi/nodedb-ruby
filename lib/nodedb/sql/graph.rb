@@ -64,7 +64,7 @@ module NodeDB
       # SHOW GRAPH STATS [<collection>] [VERBOSE] [AS OF SYSTEM TIME <ms>]
       #
       # NodeDB exposes persistent O(1) edge-store counters
-      # (`edge_count`, `distinct_node_count`, `distinct_label_count`, per-label
+      # (`edge_count`, `node_count`, `distinct_label_count`, per-label
       # counts) via a `SHOW` command. Omitting `collection` aggregates across
       # the tenant. `verbose: true` returns one row per (collection, label);
       # `verbose: false` (default) returns one row per collection with labels

@@ -35,7 +35,7 @@ This gem is the **core** that `activerecord-nodedb-adapter` and
 
 | Component        | State |
 | ---------------- | ----- |
-| Connection       | Working — `:pg` (pg gem, simple-query mode, 6432) and `:native` (MessagePack binary protocol, 6433, no libpq) |
+| Connection       | Working — `:pg` (pg gem, 6432) and `:native` (MessagePack binary protocol, 6433, no libpq) |
 | Type map         | Working (vector, geometry, json, uuid, …) |
 | SQL builders     | Vector / Graph / Timeseries / Spatial / FTS / Collection DDL — transport-agnostic (work over `:pg` and `:native`) |
 | NodeDB versions  | **0.7.2**, `main` at `6dc90172e` or newer (latest retest 2026-12-24) |
@@ -245,17 +245,19 @@ NodeDB::TypeMap.cast("uuid",   "f5d297…")          # => "f5d297…"
   - [x] `Timeseries.create` / `time_bucket` / range helpers
   - [x] `Spatial.distance` / `within_distance` / `intersects`
   - [x] `FTS.search` (uses `text_match()` server-side filtering) + `create_index` / `drop_index`
-
-### Pending
 - [x] Connection pooling helper (`NodeDB::Pool`, wraps `connection_pool`)
 - [x] Streaming result iterator (`NodeDB::Streaming.each_row`, libpq
       single-row mode; `:pg` transport)
-- [ ] Async / fiber-based adapter for `async-pg`
 - [x] Schema introspection helpers (`NodeDB::Schema.columns` /
       `.collections` — typed, internals filtered)
-- [ ] First-class `RETURNING` parsing for `INSERT … RETURNING id`
+- [x] `INSERT … RETURNING id` returns the new rows on `:pg` and `:native`.
+      In a transaction NodeDB rejects it on `columnar`, `kv`, `spatial`,
+      `timeseries` and `vector`.
 - [x] CHANGELOG.md
-- [x] RSpec coverage for SQL builders in isolation (`spec/sql/`, 14 examples on alpha.5; expanding per release)
+- [x] RSpec coverage for SQL builders in isolation (`spec/sql/`)
+
+### Pending
+- [ ] Async / fiber-based adapter for `async-pg`
 
 ## Known issues
 
@@ -288,8 +290,10 @@ history and retests live in its [issue tracker][ar-bugs].
   The native protocol has no TLS: `connect` raises `NodeDB::ConnectionError`
   when `sslmode` is `require`, `verify-ca` or `verify-full`, or an `ssl*`
   file option is set. Use `:pg` for encrypted connections.
-- **No prepared statement support** — NodeDB sends `DataRow` without
-  `RowDescription` for prepared statements; use simple-query mode.
+- **Prepared statements work on `:pg` only** — `prepare` and
+  `exec_prepared` take Integer, String and `nil` parameters there. The
+  `:native` connection has neither method. `exec_params` works on both
+  transports with the same parameter types.
 
 ## License
 
