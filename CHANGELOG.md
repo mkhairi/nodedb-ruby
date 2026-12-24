@@ -10,6 +10,19 @@ deprecation. Bump `N` in `0.1.0.alpha.N` for any user-visible change.
 
 ## [Unreleased]
 
+### Fixed
+
+- `SQL::Graph.algo` now quotes `from:`, `source:` and `edge_label:`. Pass the
+  plain id or label, such as `from: "alice"`. An id with a space or a quote
+  now works. Breaking: a value that the caller quoted is now quoted twice and
+  matches no node, so remove the quotes. `nil`, a Hash or an Array for one of
+  them raises `ArgumentError`.
+- Every other scalar option of `SQL::Graph.algo` must be a number or a bare
+  word: letters, digits, `_`, `.`, `+` and `-`, without `--`. `nil`, `true`
+  and `false` raise `ArgumentError`. Breaking: a JSON String for
+  `personalization:` raises, so pass a Hash. The algorithm name and the
+  option names must be plain identifiers, or `ArgumentError` is raised.
+
 ## [0.1.0.alpha.21] — 2026-12-23
 
 Tracks NodeDB upstream 0.7.2 at `8cd9ba422`. Requires NodeDB upstream

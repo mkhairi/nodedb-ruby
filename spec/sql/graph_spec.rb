@@ -142,6 +142,92 @@ RSpec.describe NodeDB::SQL::Graph do
       conn&.close
     end
 
+    it "quotes from, source and edge_label in any case, as a symbol or a string" do
+      sqls = [:from, "FROM", :source, "Source", :edge_label, "Edge_Label"].map do |name|
+        described_class.algo(table: "g", algo: :sssp, **{name => "o'neil b"})
+      end
+
+      expect(sqls).to eq(%w[FROM FROM SOURCE SOURCE EDGE_LABEL EDGE_LABEL].map { |name|
+        "GRAPH ALGO SSSP ON g #{name} 'o''neil b'"
+      })
+    end
+
+    it "quotes the text of a from that is not a String" do
+      sqls = [42, :alice].map { |id| described_class.algo(table: "g", algo: :sssp, from: id) }
+
+      expect(sqls).to eq(["GRAPH ALGO SSSP ON g FROM '42'", "GRAPH ALGO SSSP ON g FROM 'alice'"])
+    end
+
+    it "rejects nil, a Hash and an Array for from, source and edge_label" do
+      %i[from source edge_label].product([nil, {"a" => 1}, ["a"]]).each do |name, value|
+        expect { described_class.algo(table: "g", algo: :sssp, **{name => value}) }
+          .to raise_error(ArgumentError, "#{name.to_s.upcase} must be plain text")
+      end
+    end
+
+    it "renders numbers and bare words as they are" do
+      sql = described_class.algo(
+        table: "g", algo: :degree, tolerance: 1e-4, resolution: 1e-5, damping: "1e-4", sample: -1, direction: :in, mode: "GLOBAL"
+      )
+
+      expect(sql).to eq(
+        "GRAPH ALGO DEGREE ON g TOLERANCE 0.0001 RESOLUTION 1.0e-05 DAMPING 1e-4 SAMPLE -1 DIRECTION in MODE GLOBAL"
+      )
+    end
+
+    it "rejects any other scalar and names the option, not the value" do
+      [
+        "in MODE x", "in;", "in--", "'in'", "in\n", "", 'in"', "in{", "in}", "in[", "in]", "in(", "in)", "in,",
+        "in*", "in/", "in$$", "in\\", "in\u00e9", :"a b", 1r, nil, true, false, Object.new
+      ].each do |value|
+        expect { described_class.algo(table: "g", algo: :degree, direction: value) }
+          .to raise_error(ArgumentError, "DIRECTION must be a number or a bare word")
+      end
+    end
+
+    it "rejects an algorithm or option name that is not an identifier, without its text" do
+      message = "algo and option names must be plain identifiers"
+
+      ["sssp ON x", "sssp;", "sssp\n", "1a", "", "sssp\u00e9", "\u017fource"].each do |name|
+        expect { described_class.algo(table: "g", algo: name) }.to raise_error(ArgumentError, message)
+        expect { described_class.algo(table: "g", algo: :sssp, **{name => 1}) }.to raise_error(ArgumentError, message)
+      end
+    end
+
+    {native: :run, pg: :exec}.each do |protocol, query|
+      it "reads from and edge_label as one value over #{protocol}", :integration do
+        conn = NodeDB::Connection.connect(
+          host: NODEDB_NATIVE_HOST, port: (protocol == :pg) ? NODEDB_PG_PORT : NODEDB_NATIVE_PORT,
+          dbname: NODEDB_DATABASE, user: NODEDB_USER, password: NODEDB_PASSWORD,
+          protocol: protocol
+        )
+        coll = "graph_text_#{SecureRandom.hex(4)}"
+        conn.public_send(query, "CREATE COLLECTION #{coll}")
+        texts = ["a b'; SELECT 1 --", "a\\'; SELECT 1"]
+        edges = texts.each_with_index.flat_map { |text, i| [[text, "hit#{i}", text], [text, "other#{i}", "k"]] }
+        edges.each do |from, to, type|
+          from, type = [from, type].map { |text| "'#{text.gsub("'", "''")}'" }
+          conn.public_send(query, described_class.insert_edge(
+            from: from, to: "'#{to}'", type: type, properties_json: "'{}'", in_collection: "'#{coll}'"
+          ))
+        end
+        reached = lambda do |**options|
+          rows = conn.public_send(query, described_class.algo(table: coll, algo: :sssp, **options))
+          rows.to_h { |row| [row["node_id"], row["distance"].to_s] }.reject { |_, distance| distance == "Infinity" }
+        end
+
+        texts.each_with_index do |text, i|
+          expect(reached.call(from: text)).to eq(text => "0", "hit#{i}" => "1", "other#{i}" => "1")
+          expect(reached.call(from: text, edge_label: text)).to eq(text => "0", "hit#{i}" => "1")
+        end
+        stats = conn.public_send(query, described_class.stats(collection: "'#{coll}'")).first
+        expect(stats["edge_count"].to_i).to eq(edges.size)
+      ensure
+        conn&.public_send(query, NodeDB::SQL::Collection.drop_if_exists(coll))
+        conn&.close
+      end
+    end
+
     it "strips trailing whitespace when no options are passed" do
       sql = described_class.algo(table: "g", algo: :pagerank)
 
