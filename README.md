@@ -2,8 +2,8 @@
 
 > ## ⚠️ ALPHA — DO NOT USE IN PRODUCTION
 >
-> Version: **`0.1.0.alpha.21`**. Requires NodeDB **0.7.2**,
-> upstream `main` at `8cd9ba422` or newer.
+> Version: **`0.1.0.alpha.22`**. Requires NodeDB **0.7.2**,
+> upstream `main` at `c813428a0` or newer.
 >
 > This gem is **experimental and unaudited**. It has **never been used or tested
 > in any production environment**. APIs, SQL builders, and connection semantics
@@ -38,7 +38,7 @@ This gem is the **core** that `activerecord-nodedb-adapter` and
 | Connection       | Working — `:pg` (pg gem, simple-query mode, 6432) and `:native` (MessagePack binary protocol, 6433, no libpq) |
 | Type map         | Working (vector, geometry, json, uuid, …) |
 | SQL builders     | Vector / Graph / Timeseries / Spatial / FTS / Collection DDL — transport-agnostic (work over `:pg` and `:native`) |
-| NodeDB versions  | **0.7.2**, `main` at `8cd9ba422` or newer (latest retest 2026-12-23) |
+| NodeDB versions  | **0.7.2**, `main` at `c813428a0` or newer (latest retest 2026-12-24) |
 | Test suite       | own suite: 248 examples, 0 failures; also exercised via `activerecord-nodedb-adapter`'s suite (see that repo's Known issues for current status) |
 
 ## Requirements
@@ -46,7 +46,7 @@ This gem is the **core** that `activerecord-nodedb-adapter` and
 - Ruby 4.0+ (tested on 4.0.1)
 - `pg` gem (libpq client) — only for the default `:pg` transport
 - `msgpack` gem — for the `:native` transport
-- **NodeDB 0.7.2**, upstream `main` at `8cd9ba422` or newer. Until
+- **NodeDB 0.7.2**, upstream `main` at `c813428a0` or newer. Until
   NodeDB 1.0, this gem supports only the latest NodeDB build. NodeDB can
   change its on-disk format between builds, so start with a fresh data
   directory.
