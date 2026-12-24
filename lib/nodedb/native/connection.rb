@@ -8,10 +8,18 @@ module NodeDB
     #   conn = NodeDB::Native::Connection.connect(
     #     database: "default", username: "nodedb", password: "secret")
     #   conn.run("SELECT 1").to_a
+    #
+    # Threads can share a connection. They take turns, one request at a time.
+    # They also share its transaction and its session parameters.
     class Connection
       DEFAULT_PORT = 6433
       SSL_DEMANDING_MODES = %w[require verify-ca verify-full].freeze
       SSL_FILE_OPTIONS = %i[sslcert sslkey sslrootcert].freeze
+
+      # How the server starts the error for a request it cannot decode. It is
+      # the only seq 0 error after which the server keeps the session open. The
+      # SQLSTATE cannot tell: a killed session has the same one, 42601.
+      UNDECODABLE_REQUEST = "bad request: invalid MessagePack request"
 
       attr_reader :server_version, :capabilities, :limits, :connection_parameters
 
@@ -43,9 +51,12 @@ module NodeDB
         }
         @read_timeout = read_timeout
         @seq = 0
+        @mutex = Mutex.new
+        # One deadline for the TCP connect, the handshake and the login.
+        deadline = deadline_in(connect_timeout)
         @socket =
           if connect_timeout
-            Socket.tcp(host, port, connect_timeout: connect_timeout)
+            Socket.tcp(host, port, open_timeout: connect_timeout)
           else
             TCPSocket.new(host, port)
           end
@@ -53,13 +64,12 @@ module NodeDB
         @socket.setsockopt(Socket::IPPROTO_TCP, Socket::TCP_NODELAY, 1)
 
         @socket.write(Frame.hello_payload)
-        handshake_deadline = connect_timeout && Process.clock_gettime(Process::CLOCK_MONOTONIC) + connect_timeout
-        ack = Frame.read_handshake_ack(@socket, deadline: handshake_deadline)
+        ack = Frame.read_handshake_ack(@socket, deadline: deadline)
         @server_version = ack.server_version
         @capabilities = ack.capabilities
         @limits = ack.limits
 
-        authenticate(username, password, database)
+        authenticate(username, password, database, deadline)
       rescue NodeDB::Error
         discard_socket
         raise
@@ -130,12 +140,12 @@ module NodeDB
 
       private
 
-      def authenticate(username, password, database)
+      def authenticate(username, password, database, deadline)
         fields = {
           Protocol::FID_AUTH => Protocol.encode_auth(username: username, password: password),
           Protocol::FID_DATABASE => database
         }
-        resp = send_op(Protocol::OP_AUTH, fields)
+        resp = send_op(Protocol::OP_AUTH, fields, deadline)
         return if resp.ok?
 
         raise NodeDB::ConnectionError, "native auth failed: #{resp.error_message}"
@@ -145,12 +155,33 @@ module NodeDB
         @seq += 1
       end
 
-      def send_op(op, fields)
-        seq = next_seq
+      def deadline_in(seconds)
+        seconds && Process.clock_gettime(Process::CLOCK_MONOTONIC) + seconds
+      end
+
+      # The lock covers the request and its response, so threads that share the
+      # connection take turns. The request is encoded and checked before the
+      # first byte goes out: an error there leaves the connection as it was.
+      def send_op(op, fields, deadline = nil)
+        @mutex.synchronize do
+          seq = next_seq
+          request = Protocol.encode_request(op: op, seq: seq, fields: fields)
+          if request.bytesize > Frame::MAX_FRAME_SIZE
+            raise NodeDB::QueryError, "native request too large: #{request.bytesize} bytes, " \
+              "the limit is #{Frame::MAX_FRAME_SIZE} bytes"
+          end
+
+          exchange(seq, request, deadline)
+        end
+      end
+
+      def exchange(seq, request, deadline)
         clean = false
-        Frame.write_frame(@socket, Protocol.encode_request(op: op, seq: seq, fields: fields))
-        deadline = @read_timeout && Process.clock_gettime(Process::CLOCK_MONOTONIC) + @read_timeout
-        resp = read_response(seq, deadline)
+        Frame.write_frame(@socket, request)
+        resp = read_response(seq, [deadline, deadline_in(@read_timeout)].compact.min)
+        # A lost connection, not a failed query: the caller must reconnect.
+        raise NodeDB::ConnectionError, "native session ended: #{error_text(resp)}" if session_ended?(resp)
+
         clean = true
         resp
       rescue SystemCallError, IOError => e
@@ -159,6 +190,12 @@ module NodeDB
         # Any exit that did not read a full response leaves unread bytes on
         # the socket. Close it so no later request reads them.
         discard_socket unless clean
+      end
+
+      # A seq 0 error is about the session, not about one request. The server
+      # closes the session after each of them but one.
+      def session_ended?(resp)
+        resp.error? && resp.seq == 0 && !resp.error_message.to_s.start_with?(UNDECODABLE_REQUEST)
       end
 
       def discard_socket
@@ -170,13 +207,14 @@ module NodeDB
       # Collapse a Partial (streamed) response into one Response. Frames for
       # another seq are stale leftovers of an earlier request: skip them, as
       # the reference client does. An error terminal frame wins over any
-      # partial rows already received.
+      # partial rows already received. So does a seq 0 error: the server sends
+      # it when it cannot name the request, and no other answer follows.
       def read_response(seq, deadline = nil)
         acc = nil
         loop do
           resp = Protocol.decode_response(Frame.read_frame(@socket, deadline: deadline))
+          return resp if resp.error? && [seq, 0].include?(resp.seq)
           next unless resp.seq == seq
-          return resp if resp.error?
 
           if resp.partial?
             acc ? acc.rows.concat(resp.rows) : (acc = resp)
@@ -209,8 +247,11 @@ module NodeDB
       def raise_if_error(resp)
         return unless resp.error?
 
-        raise NodeDB::QueryError,
-          [resp.error_code, resp.error_message].compact.join(": ")
+        raise NodeDB::QueryError, error_text(resp)
+      end
+
+      def error_text(resp)
+        [resp.error_code, resp.error_message].compact.join(": ")
       end
     end
   end
