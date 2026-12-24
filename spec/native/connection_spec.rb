@@ -1,3 +1,5 @@
+require "timeout"
+
 RSpec.describe NodeDB::Native::Connection, :integration do
   def self.open_conn
     NodeDB::Native::Connection.connect(
@@ -65,6 +67,58 @@ RSpec.describe NodeDB::Native::Connection, :integration do
 
   it "feeds NodeDB::SQL builder output over the native transport" do
     expect(conn.run(NodeDB::SQL::Collection.show)).to be_a(NodeDB::Native::Result)
+  end
+
+  # A login for this group only: an error here can close the connection.
+  describe "requests that fail before they run" do
+    before(:context) { @own = self.class.open_conn }
+    after(:context) { @own&.close }
+
+    let(:own) { @own.closed? ? (@own = self.class.open_conn) : @own }
+
+    def scalar(conn, sql) = Timeout.timeout(5) { conn.run(sql).first.values.first }
+
+    it "raises the server error for a request it cannot decode, inside a transaction" do
+      own.begin
+
+      expect { Timeout.timeout(5) { own.run_params("SELECT $1 AS a", [{1 => "a"}]) } }
+        .to raise_error(NodeDB::QueryError, /\A42601: bad request: invalid MessagePack request/)
+      expect(own.closed?).to be(false)
+      expect(scalar(own, "SELECT 1 AS a")).to eq(1)
+      expect(own.commit).to be(true)
+    end
+
+    it "goes on with its transaction after a parameter it cannot encode" do
+      coll = "nv_encode_spec_#{Process.pid}_#{rand(10_000)}"
+      own.run(NodeDB::SQL::Collection.create(coll, columns: ["id TEXT PRIMARY KEY", "name TEXT"]))
+      own.begin
+      own.run("INSERT INTO #{coll} (id, name) VALUES ('1', 'ada')")
+
+      expect { own.run_params("SELECT $1 AS a", [2**64]) }.to raise_error(RangeError)
+      own.run("INSERT INTO #{coll} (id, name) VALUES ('2', 'bob')")
+      own.commit
+
+      expect(own.run("SELECT id FROM #{coll}").map { |row| row["id"] }).to contain_exactly("1", "2")
+    ensure
+      begin
+        own.run(NodeDB::SQL::Collection.drop_if_exists(coll))
+      rescue
+        nil
+      end
+    end
+
+    it "gives two threads their own results" do
+      threads = Array.new(2) { |i| Thread.new { Array.new(50) { scalar(own, "SELECT #{i} AS a") }.uniq } }
+      threads.each { |t| t.report_on_exception = false }
+
+      expect(Timeout.timeout(20) { threads.map(&:value) }).to eq([[0], [1]])
+    ensure
+      threads&.each do |t|
+        t.kill.join
+      rescue
+        nil
+      end
+    end
   end
 
   it "closes cleanly and reports closed?" do

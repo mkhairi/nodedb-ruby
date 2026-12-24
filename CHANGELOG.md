@@ -15,6 +15,33 @@ deprecation. Bump `N` in `0.1.0.alpha.N` for any user-visible change.
 - Tracks NodeDB upstream 0.7.2 at `6dc90172e`. Requires NodeDB upstream
   `main` at `6dc90172e` or newer.
 
+### Fixed
+
+These fixes are for the `:native` transport.
+
+- A request that NodeDB cannot decode now raises `NodeDB::QueryError` with the
+  code and the message of the server. Before, the call waited forever. A Hash
+  parameter with an Integer key is one such request. The connection stays open
+  and in its transaction.
+- When NodeDB ends a session, for example with `KILL SESSION`, the next call
+  still raises `NodeDB::ConnectionError` and closes the connection, but the
+  message now has the code and the reason of the server. After a request of
+  several MB the reason can still be missing.
+- A parameter that the client cannot encode, such as `2**64`, still raises
+  `RangeError`, but no longer closes the connection.
+- A request over 16 MiB raises `NodeDB::QueryError` with its size and the
+  limit. The client sends nothing, and the connection stays open.
+- Threads can share a connection. They take turns, one request at a time.
+  Before, they read the responses of each other. They still share one
+  transaction, so use `NodeDB::Pool` for separate transactions.
+  A request from a signal handler raises `ThreadError`. `close` still works
+  there.
+- `connect_timeout` is now one deadline for the TCP connect, the handshake and
+  the login. Before, a server that stalled at the login blocked `connect`
+  forever.
+  A stalled TCP connect raises `NodeDB::ConnectionError`. A stalled handshake
+  or login raises `NodeDB::TimeoutError`.
+
 ## [0.1.0.alpha.22] — 2026-12-24
 
 Tracks NodeDB upstream 0.7.2 at `c813428a0`. Requires NodeDB upstream
