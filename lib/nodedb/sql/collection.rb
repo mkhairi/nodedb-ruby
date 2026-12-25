@@ -8,11 +8,13 @@ module NodeDB
       # engine:         :timeseries | :kv | :columnar | :spatial | :vector |
       #                 :document_strict | nil (document)
       # engine_options: extra key/value pairs serialised into the WITH clause,
-      #                 e.g. { retention: "30d", compression: "zstd" }
+      #                 e.g. { partition_by: "1h" }. NodeDB ignores an
+      #                 unknown key without an error, and ignores
+      #                 `retention` on a timeseries collection.
       #
       #   Collection.create(:metrics, engine: :timeseries,
-      #     engine_options: { retention: "7d" })
-      #   # => "CREATE COLLECTION metrics (...) WITH (engine='timeseries', retention='7d')"
+      #     engine_options: { partition_by: "1h" })
+      #   # => "CREATE COLLECTION metrics (...) WITH (engine='timeseries', partition_by='1h')"
       #
       # `flags` is an Array of boolean collection modifiers: `:bitemporal`,
       # `:append_only`, `:hash_chain`. They go in the WITH clause, because
