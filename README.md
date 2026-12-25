@@ -198,9 +198,14 @@ NodeDB::SQL::Collection.create("articles", engine: :document_strict, columns: [
 
 # engine_options: arbitrary key/value pairs serialised into the WITH clause
 NodeDB::SQL::Collection.create("metrics", engine: :timeseries,
-  engine_options: { retention: "7d", compression: "zstd" })
+  engine_options: { partition_by: "1h" })
 # CREATE COLLECTION metrics (timestamp TIMESTAMP TIME_KEY, value FLOAT)
-# WITH (engine='timeseries', retention='7d', compression='zstd')
+# WITH (engine='timeseries', partition_by='1h')
+# NodeDB ignores a key that it does not know and raises no error, so check
+# the spelling. On a timeseries collection it ignores retention and
+# compression too. To expire rows, run CREATE RETENTION POLICY:
+#   CREATE RETENTION POLICY metrics_7d ON metrics (RAW RETAIN '7d')
+#   WITH (EVAL_INTERVAL = '1h')
 
 # flags: boolean collection modifiers.
 # Accepts :bitemporal / :append_only / :hash_chain. They go in the WITH
