@@ -13,6 +13,13 @@ module NodeDB
       # parentheses turn a filter that ends in a `--` comment into a parse
       # error, instead of a comment that drops ORDER BY and LIMIT.
       #
+      # NodeDB `38d9d9f91` and newer return the rows without a vector last, with
+      # the distance NULL or NaN. With a filter by primary key only, they return
+      # those rows even when the key does not match. Skip the rows whose vector
+      # is NULL or absent, or add `AND <column> IS NOT NULL` to the filter. Do
+      # not add it for the vector engine: its rows always have a vector, and
+      # older builds find nothing with that condition.
+      #
       # @param table     [String] pre-quoted table/collection name
       # @param column    [String] pre-quoted column name
       # @param embedding [Array<Float>] query vector

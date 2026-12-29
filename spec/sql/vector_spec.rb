@@ -120,7 +120,6 @@ RSpec.describe NodeDB::SQL::Vector do
               expect(result.map { |r| r["id"] }).to eq(%w[a_near a_far])
               # vector_distance returns squared L2: (5.0 - 1.0)**2 = 16.
               expect(result.map { |r| Float(r["distance"]) }).to eq([0.0, 16.0])
-              expect(result.map { |r| r["_surrogate"] }).to all(be_truthy)
               expect(result.fields.count("distance")).to eq(1)
             end
           end

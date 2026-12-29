@@ -169,6 +169,9 @@ NodeDB::SQL::Vector.search(
   limit:     10
 )
 # => "SEARCH articles USING VECTOR(embedding, ARRAY[0.1, 0.2, 0.3], 10)"
+# NodeDB 38d9d9f91 and newer also return the rows without a vector, even when a
+# filter by primary key does not match them. The comment of the method tells how
+# to leave them out.
 
 NodeDB::SQL::Graph.insert_edge(
   in_collection:   "'social_nodes'",

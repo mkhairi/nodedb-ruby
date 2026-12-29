@@ -10,6 +10,12 @@ deprecation. Bump `N` in `0.1.0.alpha.N` for any user-visible change.
 
 ## [Unreleased]
 
+### Documentation
+
+- `NodeDB::SQL::Vector.search` tells how to leave out rows without a vector.
+  NodeDB `38d9d9f91` returns them, also when a filter by primary key does not
+  match them.
+
 ## [0.1.0.alpha.23] — 2026-12-25
 
 Tracks NodeDB upstream 0.7.2 at `6dc90172e`. Requires NodeDB upstream
