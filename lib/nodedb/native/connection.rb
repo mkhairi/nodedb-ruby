@@ -141,10 +141,11 @@ module NodeDB
       private
 
       def authenticate(username, password, database, deadline)
+        # Without the database field, NodeDB selects the default database of the login, or else "default".
         fields = {
           Protocol::FID_AUTH => Protocol.encode_auth(username: username, password: password),
           Protocol::FID_DATABASE => database
-        }
+        }.compact
         resp = send_op(Protocol::OP_AUTH, fields, deadline)
         return if resp.ok?
 

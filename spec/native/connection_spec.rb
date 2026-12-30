@@ -121,6 +121,16 @@ RSpec.describe NodeDB::Native::Connection, :integration do
     end
   end
 
+  it "logs in without a database name" do
+    c = NodeDB::Native::Connection.connect(
+      host: NODEDB_NATIVE_HOST, port: NODEDB_NATIVE_PORT,
+      database: nil, username: NODEDB_USER, password: NODEDB_PASSWORD
+    )
+    expect(c.run("SELECT 1 AS one").first["one"].to_s).to eq("1")
+  ensure
+    c&.close
+  end
+
   it "closes cleanly and reports closed?" do
     c = self.class.open_conn
     c.close

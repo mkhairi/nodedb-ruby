@@ -10,6 +10,12 @@ deprecation. Bump `N` in `0.1.0.alpha.N` for any user-visible change.
 
 ## [Unreleased]
 
+### Fixed
+
+- `NodeDB::Native::Connection.connect` with `database: nil` now logs in. NodeDB
+  selects the default database of the login, or else `default`. Before, the
+  login failed with `Invalid marker: 192`.
+
 ### Documentation
 
 - `NodeDB::SQL::Vector.search` tells how to leave out rows without a vector.
