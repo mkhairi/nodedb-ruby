@@ -12,9 +12,9 @@ deprecation. Bump `N` in `0.1.0.alpha.N` for any user-visible change.
 
 ### Fixed
 
-- `NodeDB::Native::Connection.connect` with `database: nil` now logs in to the
-  default database of the login. Before, the login failed with
-  `Invalid marker: 192`.
+- `NodeDB::Native::Connection.connect` with `database: nil` now logs in. NodeDB
+  selects the default database of the login, or else `default`. Before, the
+  login failed with `Invalid marker: 192`.
 
 ### Documentation
 
