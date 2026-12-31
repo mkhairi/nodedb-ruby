@@ -12,6 +12,8 @@ deprecation. Bump `N` in `0.1.0.alpha.N` for any user-visible change.
 
 ### Documentation
 
+- `NodeDB::SQL::Vector.search` tells that `IS NOT NULL` on the vector column can
+  find nothing on the vector engine on every tested build, not only on older ones.
 - `NodeDB::SQL::Vector.search` names `7c735b314` as the build that no longer
   returns rows without a vector that a filter by primary key does not match, and
   that gives NULL instead of NaN as their distance.

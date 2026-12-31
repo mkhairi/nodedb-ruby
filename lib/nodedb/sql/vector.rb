@@ -18,8 +18,8 @@ module NodeDB
       # primary key only, that build returns those rows even when the key does
       # not match. `7c735b314` fixes both. Skip the rows whose vector
       # is NULL or absent, or add `AND <column> IS NOT NULL` to the filter. Do
-      # not add it for the vector engine: its rows always have a vector, and
-      # older builds find nothing with that condition.
+      # not add it for the vector engine: its rows always have a vector, but
+      # NodeDB, `7c735b314` included, can find nothing with that condition.
       #
       # @param table     [String] pre-quoted table/collection name
       # @param column    [String] pre-quoted column name
