@@ -10,6 +10,12 @@ deprecation. Bump `N` in `0.1.0.alpha.N` for any user-visible change.
 
 ## [Unreleased]
 
+### Documentation
+
+- `NodeDB::SQL::Vector.search` names `7c735b314` as the build that no longer
+  returns rows without a vector that a filter by primary key does not match, and
+  that gives NULL instead of NaN as their distance.
+
 ## [0.1.0.alpha.24] — 2026-12-30
 
 Tracks NodeDB upstream 0.7.2 at `38d9d9f91`. Requires NodeDB upstream

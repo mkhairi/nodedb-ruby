@@ -38,7 +38,7 @@ This gem is the **core** that `activerecord-nodedb-adapter` and
 | Connection       | Working — `:pg` (pg gem, 6432) and `:native` (MessagePack binary protocol, 6433, no libpq) |
 | Type map         | Working (vector, geometry, json, uuid, …) |
 | SQL builders     | Vector / Graph / Timeseries / Spatial / FTS / Collection DDL — transport-agnostic (work over `:pg` and `:native`) |
-| NodeDB versions  | **0.7.2**, `main` at `6dc90172e` or newer (latest retest 2026-12-30 on `38d9d9f91`) |
+| NodeDB versions  | **0.7.2**, `main` at `6dc90172e` or newer (latest retest 2026-12-31 on `7c735b314`) |
 | Test suite       | own suite: 266 examples, 0 failures; also exercised via `activerecord-nodedb-adapter`'s suite (see that repo's Known issues for current status) |
 
 ## Requirements
@@ -169,9 +169,9 @@ NodeDB::SQL::Vector.search(
   limit:     10
 )
 # => "SEARCH articles USING VECTOR(embedding, ARRAY[0.1, 0.2, 0.3], 10)"
-# NodeDB 38d9d9f91 and newer also return the rows without a vector, even when a
-# filter by primary key does not match them. The comment of the method tells how
-# to leave them out.
+# NodeDB 38d9d9f91 and newer also return the rows without a vector. 38d9d9f91
+# does so even when a filter by primary key does not match them. The comment of
+# the method tells how to leave them out.
 
 NodeDB::SQL::Graph.insert_edge(
   in_collection:   "'social_nodes'",
