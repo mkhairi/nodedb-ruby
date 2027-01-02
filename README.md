@@ -2,8 +2,7 @@
 
 > ## ⚠️ ALPHA — DO NOT USE IN PRODUCTION
 >
-> Version: **`0.1.0.alpha.24`**. Requires NodeDB **0.7.2**,
-> upstream `main` at `6dc90172e` or newer.
+> Version: **`0.1.0.alpha.24`**. Requires NodeDB **0.7.3** or newer.
 >
 > This gem is **experimental and unaudited**. It has **never been used or tested
 > in any production environment**. APIs, SQL builders, and connection semantics
@@ -38,7 +37,7 @@ This gem is the **core** that `activerecord-nodedb-adapter` and
 | Connection       | Working — `:pg` (pg gem, 6432) and `:native` (MessagePack binary protocol, 6433, no libpq) |
 | Type map         | Working (vector, geometry, json, uuid, …) |
 | SQL builders     | Vector / Graph / Timeseries / Spatial / FTS / Collection DDL — transport-agnostic (work over `:pg` and `:native`) |
-| NodeDB versions  | **0.7.2**, `main` at `6dc90172e` or newer (latest retest 2026-12-31 on `7c735b314`) |
+| NodeDB versions  | **0.7.3** or newer (latest retest 2027-01-02 on released 0.7.3) |
 | Test suite       | own suite: 266 examples, 0 failures; also exercised via `activerecord-nodedb-adapter`'s suite (see that repo's Known issues for current status) |
 
 ## Requirements
@@ -46,7 +45,7 @@ This gem is the **core** that `activerecord-nodedb-adapter` and
 - Ruby 4.0+ (tested on 4.0.1)
 - `pg` gem (libpq client) — only for the default `:pg` transport
 - `msgpack` gem — for the `:native` transport
-- **NodeDB 0.7.2**, upstream `main` at `6dc90172e` or newer. Until
+- **NodeDB 0.7.3** or newer. Until
   NodeDB 1.0, this gem supports only the latest NodeDB build. NodeDB can
   change its on-disk format between builds, so start with a fresh data
   directory.
@@ -169,9 +168,8 @@ NodeDB::SQL::Vector.search(
   limit:     10
 )
 # => "SEARCH articles USING VECTOR(embedding, ARRAY[0.1, 0.2, 0.3], 10)"
-# NodeDB 38d9d9f91 and newer also return the rows without a vector. 38d9d9f91
-# does so even when a filter by primary key does not match them. The comment of
-# the method tells how to leave them out.
+# NodeDB returns the rows without a vector last. The comment of the method tells
+# how to leave them out.
 
 NodeDB::SQL::Graph.insert_edge(
   in_collection:   "'social_nodes'",

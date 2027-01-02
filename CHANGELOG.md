@@ -10,6 +10,10 @@ deprecation. Bump `N` in `0.1.0.alpha.N` for any user-visible change.
 
 ## [Unreleased]
 
+### Changed
+
+- **Breaking:** the gem requires NodeDB 0.7.3 or newer.
+
 ### Documentation
 
 - `NodeDB::SQL::Vector.search` names `7c735b314` as the build that no longer
