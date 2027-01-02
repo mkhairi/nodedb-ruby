@@ -2,7 +2,7 @@
 
 > ## ⚠️ ALPHA — DO NOT USE IN PRODUCTION
 >
-> Version: **`0.1.0.alpha.24`**. Requires NodeDB **0.7.3** or newer.
+> Version: **`0.1.0.alpha.25`**. Requires NodeDB **0.7.3** or newer.
 >
 > This gem is **experimental and unaudited**. It has **never been used or tested
 > in any production environment**. APIs, SQL builders, and connection semantics
