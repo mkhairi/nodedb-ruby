@@ -10,15 +10,18 @@ deprecation. Bump `N` in `0.1.0.alpha.N` for any user-visible change.
 
 ## [Unreleased]
 
+## [0.1.0.alpha.25] — 2027-01-02
+
+Requires NodeDB 0.7.3 (`c2110d5d7`) or newer.
+
 ### Changed
 
 - **Breaking:** the gem requires NodeDB 0.7.3 or newer.
 
 ### Documentation
 
-- `NodeDB::SQL::Vector.search` names `7c735b314` as the build that no longer
-  returns rows without a vector that a filter by primary key does not match, and
-  that gives NULL instead of NaN as their distance.
+- The comment of `NodeDB::SQL::Vector.search` no longer describes builds older than
+  0.7.3.
 
 ## [0.1.0.alpha.24] — 2026-12-30
 
